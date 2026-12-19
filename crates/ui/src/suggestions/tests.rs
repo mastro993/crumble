@@ -5,21 +5,15 @@ use super::Notifier;
 use crate::recording::controls::{RECORD_KEY, STOP_KEY};
 use crate::route::Route;
 use crate::settings::SettingsSection;
+use crate::test_support::now;
 use crate::{Crumble, SIZE, fixture};
-use chrono::{DateTime, Duration, Local, TimeZone};
+use chrono::Duration;
 use crumble_calendar::suggestions::key;
 use crumble_eventkit::{Event, Join, When};
 use crumble_notify::{Action, Response, Status};
 use crumble_sync::CalendarEvents;
 use rune::{AppHandle, Env, Runtime};
 use std::time::SystemTime;
-
-fn now() -> DateTime<Local> {
-    match Local.with_ymd_and_hms(2026, 1, 14, 11, 7, 0).single() {
-        Some(now) => now,
-        None => panic!("11:07 is not one local time"),
-    }
-}
 
 /// The fixture's Event `id` moved to start `minutes` ago, with a join link so it is suggested.
 fn started(state: &Crumble, id: &str, minutes: i64) -> Event {

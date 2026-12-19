@@ -2,20 +2,13 @@
 
 use super::subject::Subject;
 use super::view::{FAILED_KEY, MEMO_KEY, TITLE_KEY};
+use crate::test_support::now;
 use crate::{Crumble, SIZE, fixture};
-use chrono::{DateTime, Local, TimeZone};
+use chrono::DateTime;
 use crumble_eventkit::Event;
 use rune::{CloseResponse, Env, Key, KeyEvent, Mods, QuitReason, QuitResponse, Runtime};
 use std::rc::Rc;
 use std::time::SystemTime;
-
-/// A Wednesday at 11:07: the Standup has a Note, Design review has none.
-fn now() -> DateTime<Local> {
-    match Local.with_ymd_and_hms(2026, 1, 14, 11, 7, 0).single() {
-        Some(now) => now,
-        None => panic!("11:07 is not one local time"),
-    }
-}
 
 fn event(state: &Crumble, id: &str) -> Rc<Event> {
     match state.agenda.events.events().iter().find(|e| e.id == id) {

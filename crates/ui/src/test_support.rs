@@ -6,7 +6,7 @@ use crate::crumble::Crumble;
 use chrono::{DateTime, Local, TimeZone};
 use crumble_remote::Provider;
 use crumble_store::ProviderSettings;
-use rune::{App, Env, Key, KeyEvent, Mods, Runtime};
+use rune::{Env, Key, KeyEvent, Mods, Runtime};
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
@@ -54,7 +54,7 @@ fn keep_off_the_network(state: &mut Crumble) {
 /// `state`, with a handle for jobs, drawn headless. No request leaves this Mac.
 pub(crate) fn runtime(mut state: Crumble) -> Runtime<Crumble> {
     keep_off_the_network(&mut state);
-    let app = App::new(crate::scenes::spec());
+    let app = crate::app();
     state.connect(&app.handle());
     let mut runtime = app
         .with_state(state)
