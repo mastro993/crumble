@@ -10,10 +10,14 @@ pub(super) const CONTENT_MAX_WIDTH: f32 = 720.0;
 pub(super) const PAGE_PADDING: f32 = 40.0;
 /// Space between the section's title and its first heading.
 pub(super) const TITLE_GAP: f32 = 32.0;
+/// Space between one group and the next.
+pub(super) const GROUP_GAP: f32 = 44.0;
 /// Space between a heading and its card.
 pub(super) const HEADING_GAP: f32 = 16.0;
 /// Space between a card's edge and a row's content, above and below.
 pub(super) const ROW_PADDING: f32 = 14.0;
+/// Strength of the hairline between rows, a step fainter than the card's edge.
+const ROW_HAIRLINE_ALPHA: f32 = 0.5;
 /// A card's corner radius.
 pub(super) const CARD_RADIUS: f32 = 12.0;
 /// Width of a text field or select in a row.
@@ -30,7 +34,7 @@ pub(super) fn card(ui: &Surfaces, key: impl Into<String>, rows: Vec<El>) -> El {
         .clip_rounded(CARD_RADIUS);
     for (index, row) in rows.into_iter().enumerate() {
         if index > 0 {
-            card = card.child(el().w_full().h(1.0).fill(ui.edge));
+            card = card.child(el().w_full().h(1.0).fill(ui.edge.alpha(ROW_HAIRLINE_ALPHA)));
         }
         card = card.child(row);
     }

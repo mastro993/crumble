@@ -1,6 +1,6 @@
 //! The Settings page: the sidebar of sections and the section beside it.
 
-use super::form::{CONTENT_MAX_WIDTH, PAGE_PADDING, TITLE_GAP};
+use super::form::{CONTENT_MAX_WIDTH, GROUP_GAP, PAGE_PADDING, TITLE_GAP};
 use super::{SettingsSection, calendars, general, recording};
 use crate::crumble::Crumble;
 use crumble_theme::Surfaces;
@@ -104,15 +104,13 @@ fn content(s: &Crumble, k: &Kit, ui: &Surfaces, layer: &mut Vec<El>) -> El {
         .key(format!("settings-{}", section.key()))
         .w_full()
         .max_w(CONTENT_MAX_WIDTH)
-        .gap(super::form::HEADING_GAP + 28.0)
         .child(
             text(section.title())
                 .key("settings-section-title")
                 .font(TITLE)
-                .color(ui.ink)
-                .mb(TITLE_GAP - super::form::HEADING_GAP - 28.0 + 16.0),
+                .color(ui.ink),
         )
-        .children(body);
+        .child(col().w_full().mt(TITLE_GAP).gap(GROUP_GAP).children(body));
     col()
         .key("settings-scroll")
         .w_full()

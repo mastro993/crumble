@@ -203,3 +203,24 @@ fn each_access_state_shows_its_row() {
         );
     }
 }
+
+#[test]
+fn the_menu_key_opens_the_menu_of_the_focused_row() {
+    let mut runtime = render("calendars-popover");
+    let press = |runtime: &mut Runtime<Crumble>, key| {
+        runtime.key(rune::KeyEvent {
+            key,
+            mods: rune::Mods::default(),
+        });
+        rest(runtime, 1.0 / 60.0);
+    };
+    // Tab walks to the first row; the Menu key then asks for its menu.
+    for _ in 0..12 {
+        press(&mut runtime, rune::Key::Tab);
+        press(&mut runtime, rune::Key::ContextMenu);
+        if has(&runtime, "account-menu-rename") {
+            return;
+        }
+    }
+    panic!("no row opened its menu from the keyboard");
+}
