@@ -2,8 +2,8 @@
 //! to the Note and what the window shows meanwhile. The clock is pinned and moved by hand.
 
 use super::controls::{
-    ELAPSED_KEY, EMPTY_RECORD_KEY, FAILED_KEY, MIC_BUTTON_KEY, MIC_LINE_KEY, PILL_KEY, PLAY_KEY,
-    RECORD_KEY, STOP_KEY, SYSTEM_LINE_KEY,
+    ELAPSED_KEY, EMPTY_RECORD_KEY, FAILED_KEY, MIC_BUTTON_KEY, MIC_LINE_KEY, PLAY_KEY, RECORD_KEY,
+    STOP_KEY, SYSTEM_LINE_KEY,
 };
 use super::{Audio, Target};
 use crate::note::Subject;

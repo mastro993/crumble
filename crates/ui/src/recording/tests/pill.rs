@@ -2,7 +2,7 @@
 
 use super::{
     Access, Audio, Env, Route, Runtime, SIZE, Subject, SystemTime, Target, event, fixture, has,
-    later, name_of, now, on_standup, redraw, standup_id, start,
+    later, name_of, now, on_standup, redraw, standup_id,
 };
 use crate::Crumble;
 use crate::recording::controls::{PILL_KEY, RECORD_KEY, STOP_KEY};
