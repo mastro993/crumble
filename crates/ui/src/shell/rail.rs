@@ -41,12 +41,15 @@ fn calendars_button(s: &Crumble, ui: &Surfaces) -> Option<[El; 2]> {
     Some([el().w(HAIRLINE_WIDTH).h(1.0).fill(ui.edge), button])
 }
 
-/// What every rail button shares: its size, its fills under the pointer, and the selected fill.
+/// What every rail button shares: its size, its fills under the pointer, the selected fill, and
+/// the keyboard: Tab reaches it, and Return and Space press it.
 fn button_frame(ui: &Surfaces, selected: bool) -> El {
     let button = row()
         .size(BUTTON_SIZE, BUTTON_SIZE)
         .center()
         .radius(RADIUS)
+        .focusable(true)
+        .press_on_return()
         .hover(ui.fill)
         .press(ui.muted.alpha(ui.muted.a * PRESS_SHARE));
     if selected {

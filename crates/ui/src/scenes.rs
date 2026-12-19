@@ -204,9 +204,11 @@ pub fn spec() -> AppSpec<Crumble> {
 
 /// The window's app: its spec, and what runs as the window closes and the app quits. A Memo typed
 /// within the last 500 ms is saved first; a close asks first while a title or Memo cannot be
-/// saved, and quitting does not ask.
+/// saved, and quitting does not ask. Tab visits every control, buttons included, whatever macOS's
+/// Keyboard navigation setting says, as it did before Rune.
 pub fn app() -> App<Crumble> {
     App::new(spec())
+        .tab_visits_controls(true)
         .on_close_request(Crumble::request_close)
         .on_quit(Crumble::save_before_quit)
 }

@@ -178,6 +178,9 @@ fn selectable(
         .center_y()
         .radius(RADIUS)
         .clip_rounded(RADIUS)
+        .focusable(true)
+        // Space presses a focused element; Return needs this.
+        .press_on_return()
         .on_press(move |s: &mut Crumble| s.select_agenda_row(&pressed))
         .on_secondary_press(move |s: &mut Crumble, at, _: &mut rune::Tx| {
             s.open_agenda_row_menu(&secondary, at)

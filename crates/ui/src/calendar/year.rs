@@ -109,6 +109,8 @@ fn month_card(
         .key(format!("year/{}", first.format("%Y-%m")))
         .label(first.format("%B %Y").to_string())
         .cursor(Cursor::Pointer)
+        .focusable(true)
+        .press_on_return()
         .on_press(move |s: &mut Crumble| s.open_period(CalendarView::Month, first))
         .gap(4.0)
         .padding(12.0)

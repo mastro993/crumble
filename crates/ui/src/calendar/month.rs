@@ -85,6 +85,8 @@ fn day(
         .key(format!("month/{date}"))
         .label(date.format("%A %-d %B %Y").to_string())
         .cursor(Cursor::Pointer)
+        .focusable(true)
+        .press_on_return()
         .on_press(move |s: &mut Crumble| s.open_period(CalendarView::Week, date))
         .grow(1.0)
         .min_w(0.0)

@@ -49,7 +49,7 @@ Crumble draws its own header, rail and panel in `shell/chrome.rs`: rune-kit's `T
 ## Keyboard and menus
 
 - Shortcuts are `MenuItem`s with key equivalents in `apps/desktop/src/main.rs`: `MenuItem::new(title, |s, tx| ..).id(..).menu("View").key_equivalent("mod+left".parse::<Shortcut>()?)`. Add `.keys_first()` so a focused field takes the chord first. The action is a `pub` method on `Crumble` that no-ops off its page (`calendar_step`).
-- Any clickable element that is not a rune-kit button needs `.on_press`: that gives it the button role, so Tab, Enter and Space reach it. `.hover(..)` and `.press(..)` style it.
+- Any clickable element that is not a rune-kit button takes `.on_press` (the button role), `.focusable(true)` (a Tab stop) and `.press_on_return()` (Return presses it as Space does), as `calendar/chip.rs` does. `.hover(..)` and `.press(..)` style it.
 - Update the shortcut tables in the `docs/architecture/` page that describes the area.
 
 ## Window chrome

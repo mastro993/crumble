@@ -15,6 +15,8 @@ mod agenda;
 mod calendar;
 #[path = "screens/calendars_popover.rs"]
 mod calendars_popover;
+#[path = "screens/keyboard.rs"]
+mod keyboard;
 #[path = "screens/local_models.rs"]
 mod local_models;
 #[path = "screens/note.rs"]

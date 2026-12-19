@@ -83,7 +83,7 @@ The bar: do not create a crate for every screen or helper. Split where a capabil
 
 ## Keyboard
 
-A clickable element takes `.on_press`, which makes it a button that Tab, Enter, and Space reach; use a rune-kit `Button` or `IconButton` where one fits. Every element a test or the inspector must find, and every repeated sibling, needs its own `.key(..)`; do not key one by its display name. Shortcuts are menu items with a `key_equivalent` in `apps/desktop/src/main.rs`, marked `.keys_first()` so a focused field or `on_key` takes a chord before the menu does; a menu item cannot be enabled or disabled at runtime, so an action that belongs to one page no-ops elsewhere.
+Use a rune-kit `Button` or `IconButton` where one fits. Any other clickable element takes `.on_press` for the button role, `.focusable(true)` so Tab reaches it, and `.press_on_return()` so Return presses it as Space does; the `screens` test fails on a button keyboard focus cannot reach. `crumble_ui::app()` sets `App::tab_visits_controls(true)`, so Tab visits every control whatever macOS's Keyboard navigation setting says. Every element a test or the inspector must find, and every repeated sibling, needs its own `.key(..)`; do not key one by its display name. Shortcuts are menu items with a `key_equivalent` in `apps/desktop/src/main.rs`, marked `.keys_first()` so a focused field or `on_key` takes a chord before the menu does; a menu item cannot be enabled or disabled at runtime, so an action that belongs to one page no-ops elsewhere.
 
 ## Build and verify
 

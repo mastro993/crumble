@@ -69,6 +69,7 @@ pub(super) fn view(
         .fill(ui.fill)
         .cursor(Cursor::Pointer)
         .hover_group()
+        .focusable(true)
         .on_press(move |s: &mut Crumble, _: &mut Tx| s.local_models.cancel(&slug))
         .press_on_return()
         .child(resting)
