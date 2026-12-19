@@ -11,8 +11,6 @@ use crumble_sync::CalendarEvents;
 use crumble_theme::{CONTENT_PADDING, Surfaces, kit};
 use rune::{Cx, El, row, text};
 use rune_kit::{Button, ButtonVariant, IconButton, IconButtonVariant};
-use std::cell::Cell;
-use std::rc::Rc;
 use std::time::SystemTime;
 
 /// What the Calendar page shows.
@@ -24,7 +22,7 @@ pub(crate) struct CalendarPage {
     /// The Events of the dates on screen, read by `crumble-sync`.
     pub(crate) events: CalendarEvents,
     /// Where Week view's hours were last scrolled to, so the page comes back where it was left.
-    hours_scroll: Rc<Cell<f32>>,
+    pub(crate) hours_scroll: f32,
 }
 
 impl CalendarPage {
@@ -34,7 +32,7 @@ impl CalendarPage {
             view: CalendarView::Week,
             focused: today(),
             events: CalendarEvents::default(),
-            hours_scroll: Rc::new(Cell::new(week::OPENING_SCROLL)),
+            hours_scroll: week::OPENING_SCROLL,
         }
     }
 }

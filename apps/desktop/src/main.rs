@@ -55,6 +55,7 @@ fn menus(app: App<Crumble>) -> anyhow::Result<App<Crumble>> {
         |title: &str, id: &str, menu: &str, keys: &str, action: fn(&mut Crumble, &mut rune::Tx)| {
             anyhow::Ok(
                 MenuItem::new(title, action)
+                    .keys_first()
                     .id(id)
                     .menu(menu)
                     .key_equivalent(keys.parse::<Shortcut>()?),

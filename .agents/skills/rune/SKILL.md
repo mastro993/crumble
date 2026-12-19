@@ -48,7 +48,7 @@ Crumble draws its own header, rail and panel in `shell/chrome.rs`: rune-kit's `T
 
 ## Keyboard and menus
 
-- Shortcuts are `MenuItem`s with key equivalents in `apps/desktop/src/main.rs`: `MenuItem::new(title, |s, tx| ..).id(..).menu("View").key_equivalent("mod+left".parse::<Shortcut>()?)`. The action is a `pub` method on `Crumble` that no-ops off its page (`calendar_step`).
+- Shortcuts are `MenuItem`s with key equivalents in `apps/desktop/src/main.rs`: `MenuItem::new(title, |s, tx| ..).id(..).menu("View").key_equivalent("mod+left".parse::<Shortcut>()?)`. Add `.keys_first()` so a focused field takes the chord first. The action is a `pub` method on `Crumble` that no-ops off its page (`calendar_step`).
 - Any clickable element that is not a rune-kit button needs `.on_press`: that gives it the button role, so Tab, Enter and Space reach it. `.hover(..)` and `.press(..)` style it.
 - Update the shortcut tables in the `docs/architecture/` page that describes the area.
 
@@ -87,5 +87,5 @@ Then the four checks in `AGENTS.md`, and the pages in `docs/architecture/` that 
 
 Workarounds in the code today; look for a Rune answer in the indexes before copying one.
 
-- **Scroll position survives a rebuild** through an `Rc<Cell<f32>>` on the page state (`hours_scroll`): `on_scroll_offset` writes it, `on_mount` replays it with `tx.scroll_to_y(key, ..)`. The first value is the opening offset (08:00).
+- **Scroll position survives leaving the page** in a field of the page state (`hours_scroll`): `on_scroll_offset_state` writes it (with `tx.live_only()`), `on_mount` replays it with `tx.scroll_to_y(key, ..)`. The first value is the opening offset (08:00).
 - **Overlapping Event blocks**: `crumble_calendar::events::columns` gives each block a column and a width; the block sits in an `.absolute(0.0, top)` wrapper with `.grid_columns(&vec![GridTrack::new(0.0, 1.0); width])` and takes `.grid_place(column, 1, 0, 1)` (`week.rs`, `day_blocks`).

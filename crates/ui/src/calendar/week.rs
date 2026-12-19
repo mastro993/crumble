@@ -67,7 +67,7 @@ pub(super) fn view(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
     if let Some(strip) = all_day_strip(&days, &shown, ui, k) {
         frame = frame.child(strip);
     }
-    frame.child(hours(&days, &shown, now, now_minutes, s, ui, k))
+    frame.child(hours(&days, &shown, now, now_minutes, ui, k))
 }
 
 /// The Events of the shown Calendars with their Account's color; an Event whose Calendar is
@@ -215,7 +215,6 @@ fn hours(
     shown: &[Shown],
     now: DateTime<Local>,
     now_minutes: Option<u32>,
-    s: &Crumble,
     ui: &Surfaces,
     k: &Kit,
 ) -> El {
@@ -286,15 +285,16 @@ fn hours(
     if let Some(minutes) = now_minutes {
         content = content.child(now_line(days, now, minutes, ui, k));
     }
-    let scroll = s.calendar.hours_scroll.clone();
-    let remembered = scroll.clone();
     let scroller = el()
         .key(HOURS_KEY)
         .w_full()
         .h_full()
         .scroll(ScrollSpec::default())
-        .on_scroll_offset(move |at| scroll.set(at.offset[1]))
-        .on_mount(move |_: &mut Crumble, tx| tx.scroll_to_y(HOURS_KEY, remembered.get()))
+        .on_scroll_offset_state(|s: &mut Crumble, at, tx| {
+            s.calendar.hours_scroll = at.offset[1];
+            tx.live_only();
+        })
+        .on_mount(|s: &mut Crumble, tx| tx.scroll_to_y(HOURS_KEY, s.calendar.hours_scroll))
         .child(content);
     el().key("week-hours-area")
         .w_full()

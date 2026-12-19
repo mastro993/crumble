@@ -5,7 +5,7 @@ use crate::calendar::CalendarPage;
 use crate::shell::Shell;
 use crumble_eventkit::Access;
 use crumble_store::Store;
-use crumble_sync::CalendarSync;
+use crumble_sync::{CalendarSync, Polled};
 use rune::{AppHandle, Tx};
 use std::sync::Arc;
 
@@ -80,10 +80,17 @@ impl Crumble {
     pub(crate) fn poll(&mut self) -> bool {
         // An EventKit change, or an answer to the access prompt, can move the Events too.
         let polled = self.calendars.poll();
-        let cleared = polled.eventkit_changed && self.refresh_events(true);
+        let cleared = reread(polled).is_some_and(|force| self.refresh_events(force));
         let landed = self.calendar.events.poll();
         polled.changed || cleared || landed
     }
+}
+
+/// Whether the Events need a look after `polled`, and whether the read must be forced. New
+/// Calendars or access can change which Events are wanted; an EventKit change can move Events
+/// whatever is wanted. A read of what is already held is skipped, so unforced is cheap.
+fn reread(polled: Polled) -> Option<bool> {
+    (polled.changed || polled.eventkit_changed).then_some(polled.eventkit_changed)
 }
 
 /// `AppSpec::poll`: [`Crumble::poll`], drawing without animation when it changed anything.
@@ -93,4 +100,21 @@ pub(crate) fn poll(s: &mut Crumble, _: f64, tx: &mut Tx) -> bool {
         tx.instant();
     }
     changed
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn landed_calendars_ask_for_an_unforced_read_and_an_eventkit_change_for_a_forced_one() {
+        let polled = |changed, eventkit_changed| Polled {
+            changed,
+            eventkit_changed,
+        };
+        assert_eq!(reread(polled(false, false)), None);
+        assert_eq!(reread(polled(true, false)), Some(false));
+        assert_eq!(reread(polled(false, true)), Some(true));
+        assert_eq!(reread(polled(true, true)), Some(true));
+    }
 }

@@ -50,9 +50,7 @@ fn header(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
             "Back",
             "nav-back",
             s.shell.can_go_back(),
-            |s: &mut Crumble| {
-                s.shell.go_back();
-            },
+            Crumble::go_back,
         ))
         .child(arrow(
             k,
@@ -60,9 +58,7 @@ fn header(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
             "Forward",
             "nav-forward",
             s.shell.can_go_forward(),
-            |s: &mut Crumble| {
-                s.shell.go_forward();
-            },
+            Crumble::go_forward,
         ));
     let mut bar = row()
         .key("header")
