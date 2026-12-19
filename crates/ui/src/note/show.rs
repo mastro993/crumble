@@ -99,6 +99,7 @@ impl Crumble {
         page.title.replace_text(title);
         page.memo.replace_text(memo);
         page.note = note;
+        self.show_transcript();
         self.show_player();
     }
 
@@ -141,7 +142,7 @@ impl Crumble {
             self.stop_recording(tx.wall_time());
         }
         self.close_player(id);
-        // rune-migration-6: cancel the Transcript job of `id`.
+        self.cancel_transcription(id);
         if let Err(error) = self.notes.delete(id, now) {
             eprintln!("Could not delete the Note: {error}");
             // The Note stays, so does its Recording's Player.
@@ -155,8 +156,8 @@ impl Crumble {
             }
             return;
         }
-        // rune-migration-6: only now cancel the Summary job of `id`, as a Note that stays keeps
-        // its Summary work.
+        // Only now the Summary job goes, as a Note that stays keeps its Summary work.
+        self.cancel_summary(id);
         self.agenda.note_deleted(id);
         self.note.unsaved_titles.remove(id);
         self.note.unsaved_memos.remove(id);

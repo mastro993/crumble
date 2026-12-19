@@ -13,6 +13,8 @@ mod agenda;
 mod note;
 #[path = "screens/recording.rs"]
 mod recording;
+#[path = "screens/transcripts.rs"]
+mod transcripts;
 
 /// A Wednesday at 11:07, so the fixture's overlap, the now line and the opening scroll all show.
 fn now() -> DateTime<Local> {
@@ -74,6 +76,9 @@ fn every_scene_is_listed_once() {
             "note",
             "note-empty",
             "recording",
+            "transcript",
+            "summary",
+            "consent",
             "note-player"
         ]
     );

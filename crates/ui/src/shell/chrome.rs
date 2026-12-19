@@ -9,6 +9,7 @@ use crate::icons;
 use crate::note;
 use crate::recording::controls;
 use crate::route::Route;
+use crate::transcription;
 use crumble_theme::{
     HEADER_HEIGHT, PANEL_INSET, SURFACE_RADIUS, Surfaces, kit, panel_shadow, surfaces,
 };
@@ -41,6 +42,7 @@ pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
         );
     agenda::menu::overlays(s, ui, &mut layer);
     note::overlays(s, ui, &mut layer);
+    transcription::ask::overlays(s, ui, &mut layer);
     toast::overlay(s, cx, ui, &mut layer);
     // Coming back from System Settings shows what changed there.
     rune_kit::root(window, layer).on_window_focus(

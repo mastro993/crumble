@@ -19,10 +19,11 @@ pub(crate) use player::Playback;
 pub(crate) use subject::Subject;
 pub(crate) use view::content;
 
-use crumble_notes::{Note, NoteId, RecordingInfo};
+use crate::crumble::Crumble;
+use crumble_notes::{Note, NoteId, RecordingInfo, TranscriptSegment};
 use rune::TextEdit;
 use std::collections::HashMap;
-use tabs::NoteTab;
+pub(crate) use tabs::NoteTab;
 
 /// What the Note detail view keeps: the Note shown, its title and Memo fields, and the edits
 /// that are waiting to be written or failed to be.
@@ -48,8 +49,12 @@ pub(crate) struct NotePage {
     save_failed: bool,
     /// The shown Note's finished Recording, ready to play.
     pub(crate) playback: Option<Playback>,
+    /// The shown Note's Transcript, in time order; empty while it has none.
+    pub(crate) transcript: Vec<TranscriptSegment>,
+    /// The Note actions submenu that is open.
+    submenu: Option<actions::Submenu>,
     /// The tab the user picked, kept across Notes; `None` shows the first.
-    tab: Option<NoteTab>,
+    pub(crate) tab: Option<NoteTab>,
     /// The minute a read of this Event's Note failed in, so it is tried again in a later one;
     /// another row is not held back by it.
     read_failed: Option<(i64, Subject)>,
@@ -97,12 +102,25 @@ impl NotePage {
     pub(crate) fn has_unsaved(&self) -> bool {
         !self.unsaved_titles.is_empty() || !self.unsaved_memos.is_empty()
     }
+}
 
-    /// The shown Note's tabs, and the one that shows.
-    fn tabs(&self) -> (Vec<NoteTab>, NoteTab) {
-        // The Summary and Transcript tabs come with their jobs.
-        let tabs = tabs::tabs(false, false);
-        let shown = tabs::shown(self.tab, &tabs);
+impl Crumble {
+    /// The shown Note's tabs, and the one that shows: the Summary once the Note has one or its
+    /// job waits, runs or failed or its Transcript has speech, the Transcript once the Note has
+    /// one or its job waits, runs or failed or a finished Recording's length is stored.
+    fn note_tabs(&self) -> (Vec<NoteTab>, NoteTab) {
+        let (summary, transcript) = match self.note.shown_note() {
+            Some(note) => (
+                note.summary.is_some() || self.summarization.involves(&note.id) || self.spoken(),
+                note.transcript.is_some()
+                    || self.transcription.involves(&note.id)
+                    || (note.recording.is_some_and(|info| info.duration.is_some())
+                        && !self.note.has_unsaved_recording(&note.id)),
+            ),
+            None => (false, false),
+        };
+        let tabs = tabs::tabs(summary, transcript);
+        let shown = tabs::shown(self.note.tab, &tabs);
         (tabs, shown)
     }
 }

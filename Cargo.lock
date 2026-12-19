@@ -373,11 +373,15 @@ dependencies = [
  "crumble-audio",
  "crumble-calendar",
  "crumble-eventkit",
+ "crumble-local-models",
  "crumble-notes",
  "crumble-notify",
+ "crumble-remote",
  "crumble-store",
+ "crumble-summarize",
  "crumble-sync",
  "crumble-theme",
+ "crumble-transcribe",
  "rune",
  "rune-kit",
 ]
@@ -1590,6 +1594,7 @@ dependencies = [
  "rune",
  "rune-core",
  "rune-headless",
+ "rune-markdown",
  "rune-motion",
  "rune-unicode",
 ]
@@ -1597,6 +1602,11 @@ dependencies = [
 [[package]]
 name = "rune-layout"
 version = "0.0.1"
+source = "git+https://github.com/anomalyco/rune?rev=2b8afc8b3c9e9a160ffa46920ec613a48fa97b7e#2b8afc8b3c9e9a160ffa46920ec613a48fa97b7e"
+
+[[package]]
+name = "rune-markdown"
+version = "0.1.0"
 source = "git+https://github.com/anomalyco/rune?rev=2b8afc8b3c9e9a160ffa46920ec613a48fa97b7e#2b8afc8b3c9e9a160ffa46920ec613a48fa97b7e"
 
 [[package]]

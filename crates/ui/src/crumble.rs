@@ -3,10 +3,14 @@
 
 use crate::agenda::AgendaPage;
 use crate::calendar::CalendarPage;
+use crate::engines::Engines;
 use crate::note::NotePage;
+use crate::provider_reads::ProviderReads;
 use crate::recording::Recording;
 use crate::shell::Shell;
 use crate::suggestions::Suggestions;
+use crate::summarization::Summarization;
+use crate::transcription::Transcription;
 use chrono::{DateTime, Local};
 use crumble_eventkit::Access;
 use crumble_notes::Notes;
@@ -31,6 +35,14 @@ pub struct Crumble {
     pub(crate) recording: Recording,
     /// The notifications that offer to record a starting meeting.
     pub(crate) suggestions: Suggestions,
+    /// The Transcript queue and its running job.
+    pub(crate) transcription: Transcription,
+    /// The Summary queue and its running job.
+    pub(crate) summarization: Summarization,
+    /// What runs the jobs: the Mac, or in a test a script.
+    pub(crate) engines: Engines,
+    /// What the jobs read of Providers, keys, Apple's Models and the Local Models.
+    pub(crate) provider_reads: ProviderReads,
     /// The handle jobs and macOS's answers report through, set by [`Crumble::connect`].
     pub(crate) app: Option<AppHandle<Crumble>>,
     /// Whether [`Crumble::attach_live`] ran.
@@ -50,6 +62,10 @@ impl Crumble {
             note: NotePage::default(),
             recording: Recording::default(),
             suggestions: Suggestions::default(),
+            transcription: Transcription::default(),
+            summarization: Summarization::default(),
+            engines: Engines::default(),
+            provider_reads: ProviderReads::fixture(&[]),
             app: None,
             attached: false,
         }
@@ -61,6 +77,8 @@ impl Crumble {
         let mut live = Self::new(Store::open(), Notes::open(), CalendarSync::default());
         live.recording = Recording::live();
         live.suggestions = Suggestions::live();
+        live.engines = Engines::Mac;
+        live.provider_reads = ProviderReads::live();
         live
     }
 
@@ -85,6 +103,10 @@ impl Crumble {
         {
             eprintln!("Could not recover the Recordings left unfinished: {error:#}");
         }
+        // What the jobs read, then the Summaries older Transcripts lack, for a Summary Model
+        // that keeps them on this Mac.
+        self.provider_reads.read(self.engines.apple_availability());
+        self.summarize_unsummarized();
         let handle = app.clone();
         let waker: rune::Waker = Arc::new(move || handle.wake());
         self.calendars.attach(waker.clone());
@@ -140,6 +162,7 @@ impl Crumble {
         let playing = self.poll_player(tx);
         let toast = self.shell.expire_toast(now.into());
         let suggestions = self.poll_suggestions(now, polled, tx);
+        let untranscribed = self.poll_transcription();
         polled.changed
             || cleared
             || landed
@@ -149,6 +172,7 @@ impl Crumble {
             || playing
             || toast
             || suggestions
+            || untranscribed
     }
 }
 

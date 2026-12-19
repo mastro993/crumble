@@ -3,6 +3,7 @@
 use crate::crumble::{Crumble, poll};
 use crate::route::Route;
 use crate::shell;
+use crate::transcription;
 use chrono::{DateTime, Utc};
 use crumble_calendar::agenda::Row;
 use crumble_eventkit::{Event, When};
@@ -53,6 +54,11 @@ pub const SCENES: &[Scene] = &[
             (active.mic_silent, active.system_silent) = (true, true);
         }
     }),
+    // The Standup's Transcript tab, Summary tab, and the question sending its Recording to a
+    // remote Model asks.
+    ("transcript", transcription::scenes::transcript),
+    ("summary", transcription::scenes::summary),
+    ("consent", transcription::scenes::consent),
     // The Standup's Note with a Recording 12:03 long, played to 3:41.
     ("note-player", |s| {
         let Some(event) = open_event(s, "standup") else {
@@ -75,7 +81,7 @@ pub const SCENES: &[Scene] = &[
 ];
 
 /// Opens the Agenda page on the fixture Event `id` and returns it.
-fn open_event(s: &mut Crumble, id: &str) -> Option<Rc<Event>> {
+pub(crate) fn open_event(s: &mut Crumble, id: &str) -> Option<Rc<Event>> {
     let event = s
         .agenda
         .events
@@ -88,7 +94,7 @@ fn open_event(s: &mut Crumble, id: &str) -> Option<Rc<Event>> {
 }
 
 /// When a timed Event begins.
-fn began(event: &Event) -> Option<DateTime<Utc>> {
+pub(crate) fn began(event: &Event) -> Option<DateTime<Utc>> {
     match event.when {
         When::Timed { start, .. } => Some(start.with_timezone(&Utc)),
         When::AllDay { .. } => None,

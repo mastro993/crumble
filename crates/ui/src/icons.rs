@@ -42,6 +42,7 @@ icons! {
     PARTICIPANTS = "UserGroup02Icon.svg",
     PAUSE = "PauseIcon.svg",
     PLAY = "PlayIcon.svg",
+    REFRESH = "RefreshIcon.svg",
     STOP = "StopIcon.svg",
     VIDEO = "Video01Icon.svg",
 }

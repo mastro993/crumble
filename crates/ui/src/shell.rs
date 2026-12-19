@@ -8,6 +8,7 @@ pub(crate) mod toast;
 pub(crate) use chrome::view;
 
 use crate::route::{History, Route};
+use crate::transcription::ask::{ConsentAsk, ReplaceAsk};
 use crumble_notes::NoteId;
 use rune_kit::PaneState;
 
@@ -32,6 +33,10 @@ pub(crate) enum OpenDialog {
     DeleteRecording(NoteId),
     /// Asks before closing the window while a title or Memo cannot be saved.
     CloseWithoutSaving,
+    /// Asks before sending Recordings to a remote Model.
+    Consent(ConsentAsk),
+    /// Asks before a new Transcript replaces a Note's.
+    TranscribeAgain(ReplaceAsk),
 }
 
 /// Which page shows, where Back and Forward lead, the sidebar the pages with one share, and the

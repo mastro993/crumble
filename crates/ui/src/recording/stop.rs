@@ -9,17 +9,22 @@ use rune::Tx;
 use std::time::{Duration, SystemTime};
 
 impl Crumble {
-    /// Stop: ends the Recording and hands it on to be transcribed.
+    /// Stop: ends the Recording and hands it on to be transcribed. A length that fails to save
+    /// is transcribed once it is stored, as no other way of stopping is.
     pub(crate) fn stop(&mut self, tx: &mut Tx) {
-        if let Some(id) = self.stop_recording(tx.wall_time()) {
-            self.transcribe_stopped(&id);
+        let Some(ended) = (self.recording.active.as_ref()).map(|active| active.target.note.clone())
+        else {
+            return;
+        };
+        self.transcription.expect_after_stop(&ended);
+        match self.stop_recording(tx.wall_time()) {
+            Some(id) => self.transcribe_stopped(&id),
+            // Not kept at all: nothing to transcribe later either.
+            None if !self.note.has_unsaved_recording(&ended) => {
+                self.transcription.cancel(&ended);
+            }
+            None => {}
         }
-    }
-
-    /// Hands the Note `id`'s stored Recording to be transcribed: after Stop, and after a length
-    /// that failed to save is stored.
-    pub(crate) fn transcribe_stopped(&mut self, _id: &NoteId) {
-        // rune-migration-6: queue the Transcript of the Recording of `_id`.
     }
 
     /// Stops the Recording and keeps it as [`Notes::finish_recording`] does; on quit, window
@@ -112,12 +117,15 @@ impl Crumble {
         }
         // Closes the files before they go.
         self.close_player(id);
-        // rune-migration-6: cancel the Transcript job of `id`.
+        self.cancel_transcription(id);
         match self.notes.delete_recording(id, tx.wall_time().into()) {
             Ok(()) => {
-                // rune-migration-6: only now cancel the Summary job of `id`, as a Recording
-                // that stays keeps its Summary work.
+                // Only now the Summary job goes, as a Recording that stays keeps its Summary work.
+                self.cancel_summary(id);
                 self.note.forget_unsaved_recording(id);
+                if self.note.shown() == Some(id) {
+                    self.note.transcript = Vec::new();
+                }
                 self.note_changed(id, |note| {
                     note.recording = None;
                     note.transcript = None;

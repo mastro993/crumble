@@ -6,6 +6,7 @@ use super::tabs::NoteTab;
 use crate::crumble::Crumble;
 use crate::icons;
 use crate::recording::controls;
+use crate::{summarization, transcription};
 use chrono::Local;
 use crumble_calendar::events::when_text;
 use crumble_theme::{CONTENT_PADDING, SURFACE_RADIUS, Surfaces, kit};
@@ -33,7 +34,7 @@ pub(crate) const FAILED_KEY: &str = "note-save-failed";
 impl Crumble {
     /// Shows the tab at `index` of the shown Note's tabs, and keeps showing it on other Notes.
     fn pick_note_tab(&mut self, index: usize) {
-        let (tabs, _) = self.note.tabs();
+        let (tabs, _) = self.note_tabs();
         if let Some(tab) = tabs.get(index) {
             self.note.tab = Some(*tab);
         }
@@ -132,7 +133,7 @@ fn title(s: &Crumble, ui: &Surfaces, subject: &Subject) -> El {
 fn card(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
     let k = kit(ui.dark);
     let body = if let Some(note) = s.note.shown_note() {
-        let (tabs, shown) = s.note.tabs();
+        let (tabs, shown) = s.note_tabs();
         let labels: Vec<&str> = tabs.iter().map(|tab| tab.label()).collect();
         let mut bar = SegmentedControl::new(&labels, tabs.iter().position(|tab| *tab == shown))
             .as_tabs()
@@ -157,8 +158,8 @@ fn card(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
             .child(el().h(1.0).w_full().fill(ui.edge))
             .child(match shown {
                 NoteTab::Memo => memo(s, ui),
-                // Their tabs come with the Transcripts and Summaries.
-                NoteTab::Summary | NoteTab::Transcript => el(),
+                NoteTab::Summary => summarization::view::tab(s, ui, note),
+                NoteTab::Transcript => transcription::view::tab(s, ui, note),
             })
     } else {
         col()

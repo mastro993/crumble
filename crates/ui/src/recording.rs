@@ -5,7 +5,7 @@
 //! running Recorder in `tick`. What plays a finished Recording is the Player, in `note`.
 
 mod audio;
-mod clock;
+pub(crate) mod clock;
 pub(crate) mod controls;
 mod start;
 mod stop;
