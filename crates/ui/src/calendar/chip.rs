@@ -56,7 +56,7 @@ pub(super) fn key(view: &str, date: NaiveDate, event_id: &str) -> String {
 }
 
 /// The Event id a chip key holds. The id may hold slashes itself.
-pub(crate) fn event_id(key: &str) -> Option<&str> {
+pub(super) fn event_id(key: &str) -> Option<&str> {
     key.splitn(3, '/').nth(2)
 }
 

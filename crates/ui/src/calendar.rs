@@ -62,7 +62,7 @@ impl Crumble {
 
     /// Shows `view` on the Period that holds the Focused date and saves it as the Calendar view
     /// the page opens on.
-    pub fn show_calendar_view(&mut self, view: CalendarView) {
+    pub(crate) fn show_calendar_view(&mut self, view: CalendarView) {
         self.store.set_calendar_view(view);
         self.calendar.view = view;
         self.close_card();

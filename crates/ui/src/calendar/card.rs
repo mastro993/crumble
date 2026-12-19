@@ -19,16 +19,14 @@ const CARD_WAKE: WakeKey = WakeKey::new(0x00ca_1d01);
 impl Crumble {
     /// The pointer entered or left the chip keyed `key`.
     pub(crate) fn card_chip(&mut self, key: &str, over: bool, tx: &mut Tx) {
-        let before = self.calendar.card.open().map(str::to_owned);
         self.calendar.card.chip(key, over, tx.clock());
-        self.arm_card(before, tx);
+        self.arm_card(tx);
     }
 
     /// The pointer entered or left the open card.
     pub(crate) fn card_content(&mut self, over: bool, tx: &mut Tx) {
-        let before = self.calendar.card.open().map(str::to_owned);
         self.calendar.card.card(over, tx.clock());
-        self.arm_card(before, tx);
+        self.arm_card(tx);
     }
 
     /// Moves the card's timers to `clock`. True when the card opened or closed.
@@ -67,12 +65,11 @@ impl Crumble {
         self.calendar.card.reset();
     }
 
-    /// Wakes `poll` for the next timer. A handler that changed nothing drawn skips the rebuild.
-    fn arm_card(&self, was_open: Option<String>, tx: &mut Tx) {
+    /// After a pointer handler: wakes `poll` for the next timer. Only a tick opens or closes the
+    /// card, so the handler changed nothing drawn and skips the rebuild.
+    fn arm_card(&self, tx: &mut Tx) {
         self.arm_wake(tx);
-        if was_open.as_deref() == self.calendar.card.open() {
-            tx.live_only();
-        }
+        tx.live_only();
     }
 
     /// Wakes `poll` when the next timer is due, or cancels the wake when none is.
