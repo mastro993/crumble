@@ -64,7 +64,7 @@ pub(crate) fn setting_row(
 pub(crate) fn hint(k: &Kit, ui: &Surfaces, key: impl Into<String>, line: &str) -> El {
     text(line)
         .key(key.into())
-        .font(k.ty.small)
+        .font(k.caption())
         .color(ui.muted)
         .wrap()
 }
@@ -126,7 +126,7 @@ pub(crate) fn status(k: &Kit, key: impl Into<String>, line: &str, color: rune::C
         .key(key.into())
         .role("status")
         .label(line)
-        .font(k.ty.small)
+        .font(k.caption())
         .color(color)
         .wrap()
 }
