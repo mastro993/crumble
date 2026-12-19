@@ -15,6 +15,9 @@ pub(crate) const GRIP_KEY: &str = "sidebar-grip";
 /// Key of the column that slides.
 pub(crate) const COLUMN_KEY: &str = "sidebar";
 
+/// Strength of the ring color in the held edge's line.
+const HIGHLIGHT_OPACITY: f32 = 0.5;
+
 /// A sidebar open at its starting width, resizing between [`MIN_WIDTH`] and [`MAX_WIDTH`]. It
 /// never collapses by dragging: the toggle closes it.
 pub(super) fn pane() -> PaneState {
@@ -121,9 +124,6 @@ fn grip(s: &Crumble, ui: &Surfaces) -> El {
         grip
     }
 }
-
-/// Strength of the ring color in the held edge's line.
-const HIGHLIGHT_OPACITY: f32 = 0.5;
 
 #[cfg(test)]
 mod tests {

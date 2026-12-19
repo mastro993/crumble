@@ -133,20 +133,6 @@ impl AgendaPage {
         };
     }
 
-    /// Lists a Quick note just made and selects its row.
-    #[allow(dead_code)]
-    pub(crate) fn select_new_quick_note(&mut self, note: Note) {
-        self.selected = Some(Selected::QuickNote(note.id.clone()));
-        self.quick_notes.insert(0, note);
-        self.notes_stale = true;
-    }
-
-    /// Reads the Notes again after an Event's Note, or a Quick note, was made or changed.
-    #[allow(dead_code)]
-    pub(crate) fn notes_changed(&mut self) {
-        self.notes_stale = true;
-    }
-
     /// Drops a deleted Quick note's row, and the selection when it was on it.
     pub(crate) fn note_deleted(&mut self, id: &NoteId) {
         if matches!(&self.selected, Some(Selected::QuickNote(selected)) if selected == id) {
