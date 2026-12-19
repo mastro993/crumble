@@ -1,7 +1,7 @@
 //! The Calendar page's Month and Year views, the Week | Month | Year switch and the Event
 //! details card: what each scene shows, and what clicks, keys and a resting pointer do.
 
-use super::{bounds, click, has, label_of, labels, render, title};
+use super::{bounds, click, has, is_selected, label_of, labels, render, shows, title};
 use crumble_ui::Crumble;
 use rune::{Key, KeyEvent, Mods, Runtime};
 
@@ -144,6 +144,38 @@ fn an_event_click_opens_the_agenda_and_not_its_day() {
         "Back returns to the Calendar page"
     );
     assert!(has(&runtime, "month"));
+}
+
+#[test]
+fn an_event_click_selects_its_agenda_row_and_shows_its_note() {
+    for (scene, chip) in [
+        ("calendar-week", "week/2026-01-14/standup"),
+        ("calendar-month", "month/2026-01-14/standup"),
+    ] {
+        let mut runtime = render(scene);
+        click(&mut runtime, chip);
+        assert!(
+            has(&runtime, "page-agenda"),
+            "{scene}: the Agenda page opens"
+        );
+        assert!(
+            is_selected(&runtime, "agenda-event-standup/card"),
+            "{scene}: the Standup's row is selected"
+        );
+        assert!(
+            !is_selected(&runtime, "agenda-event-review/card"),
+            "{scene}: and no other"
+        );
+        assert!(has(&runtime, "note-memo"), "{scene}: its Note shows");
+        assert!(
+            shows(&runtime, "Standup notes"),
+            "{scene}: the Note's title"
+        );
+        assert!(
+            shows(&runtime, "Ship the calendar redesign"),
+            "{scene}: the Note's Memo"
+        );
+    }
 }
 
 #[test]

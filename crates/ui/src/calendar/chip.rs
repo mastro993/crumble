@@ -3,6 +3,7 @@
 //! the Agenda page when pressed, clicked or activated with Enter or Space.
 
 use crate::crumble::Crumble;
+use crate::event_details;
 use chrono::NaiveDate;
 use crumble_eventkit::{Event, When};
 use crumble_theme::Surfaces;
@@ -27,26 +28,10 @@ pub(super) fn shown<'a>(s: &'a Crumble, ui: &Surfaces) -> Vec<Shown<'a>> {
         .events()
         .iter()
         .filter_map(|event| {
-            let calendar = s
-                .calendars
-                .calendars()
-                .iter()
-                .find(|c| c.id == event.calendar_id)?;
-            let (dark, light) = s.store.account_color(&calendar.account_id).tones();
-            Some(Shown {
-                event,
-                color: Color::srgb(if ui.dark { dark } else { light }),
-            })
+            let color = s.calendar_color(&event.calendar_id, ui)?;
+            Some(Shown { event, color })
         })
         .collect()
-}
-
-pub(super) fn title_of(event: &Event) -> String {
-    if event.title.is_empty() {
-        "(No title)".into()
-    } else {
-        event.title.clone()
-    }
 }
 
 /// The element key of the chip of `event_id` on `date` in `view`, which the details card anchors
@@ -81,7 +66,7 @@ pub(super) fn chip(
     k: &Kit,
 ) -> El {
     let event = shown.event;
-    let title = title_of(event);
+    let title = event_details::title(event);
     let key = key(view, date, &event.id);
     let time = match event.when {
         When::Timed { start, .. } => Some(start.format("%H:%M").to_string()),

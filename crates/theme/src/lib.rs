@@ -1,7 +1,7 @@
 //! Crumble's colors and dimensions, and the rune-kit [`Kit`] built from them (ADR 0012).
 
 use rune::{Color, Shadow, TextStyle};
-use rune_kit::{Kit, PaletteFocus, PaletteSeed};
+use rune_kit::{Kit, MenuMetrics, PaletteFocus, PaletteSeed};
 use std::sync::OnceLock;
 
 /// Height of the window header row.
@@ -33,6 +33,31 @@ pub mod rail {
     pub const ICON_SIZE: f32 = 20.0;
     /// Space between rail buttons, and above the first and below the last.
     pub const GAP: f32 = 8.0;
+}
+
+/// How much of the shell color a second-level column takes on over the page.
+const COLUMN_SHELL_SHARE: f32 = 0.35;
+
+/// Sidebar metrics in points, shared by the Agenda list and the Settings sections.
+pub mod sidebar {
+    /// Width a sidebar starts at.
+    pub const DEFAULT_WIDTH: f32 = 320.0;
+    /// Narrowest a sidebar resizes to.
+    pub const MIN_WIDTH: f32 = 240.0;
+    /// Widest a sidebar resizes to.
+    pub const MAX_WIDTH: f32 = 480.0;
+    /// Seconds a sidebar takes to slide open or shut.
+    pub const SLIDE_SECONDS: f32 = 0.22;
+    /// Width of the grip along a sidebar's trailing edge.
+    pub const GRIP_WIDTH: f32 = 6.0;
+    /// Width of the line that marks the edge while it is held, centred on the hairline.
+    pub const HIGHLIGHT_WIDTH: f32 = 3.0;
+    /// Points an arrow key resizes by.
+    pub const KEY_STEP: f32 = 8.0;
+    /// Horizontal padding inside a row.
+    pub const ROW_PADDING: f32 = 8.0;
+    /// Corner radius of a row's selection fill.
+    pub const RADIUS: f32 = 8.0;
 }
 
 /// The page panel's shadow over the header and rail: a soft wide blur and a tighter one
@@ -94,6 +119,12 @@ impl Surfaces {
     /// Unselected rail icons and hints: 76% of the secondary ink.
     pub fn faint(&self) -> Color {
         self.muted.alpha(self.muted.a * 0.76)
+    }
+
+    /// A second-level column such as the Agenda list: the shell color over the page at 35%, so
+    /// the column sits between them, nearer the page.
+    pub fn column(&self) -> Color {
+        self.page.mix(self.shell, COLUMN_SHELL_SHARE)
     }
 }
 
@@ -173,6 +204,15 @@ fn build(surfaces: &Surfaces) -> Kit {
     };
     c.surface_raised = float;
     c.surface_float = float;
+    // The accent is a shade of the ink, so a switch that is on takes its knob in the page
+    // color, like text on an accent button; the kit's ink knob would vanish into the track.
+    c.knob_on = surfaces.page;
+    // A menu takes the card color unless it is told otherwise, which in dark mode sits below
+    // the popovers its row menus open from.
+    kit.metrics.menu = Some(MenuMetrics {
+        fill: Some(float),
+        ..MenuMetrics::kit(&kit)
+    });
     kit
 }
 
@@ -193,6 +233,24 @@ mod tests {
         };
         let (a, b) = (blended.luminance(), surface.luminance());
         (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    }
+
+    #[test]
+    fn the_column_sits_between_the_shell_and_the_page_nearer_the_page() {
+        for dark in [false, true] {
+            let s = surfaces(dark);
+            let (lo, hi) = if s.shell.luminance() < s.page.luminance() {
+                (s.shell, s.page)
+            } else {
+                (s.page, s.shell)
+            };
+            let column = s.column().luminance();
+            assert!(
+                lo.luminance() < column && column < hi.luminance(),
+                "dark={dark}"
+            );
+            assert!((column - s.page.luminance()).abs() < (column - s.shell.luminance()).abs());
+        }
     }
 
     #[test]
@@ -243,6 +301,13 @@ mod tests {
                 "cards and popovers on our palette"
             );
             assert_eq!(kit.c.surface_float, float, "menus on our palette");
+            let menu = kit.metrics.menu.and_then(|m| m.fill);
+            assert_eq!(menu, Some(float), "context menus on our palette too");
+            let knob = contrast(kit.c.knob_on, kit.c.bg_accent);
+            assert!(
+                knob >= 3.0,
+                "dark={dark}: an on switch's knob at {knob:.2} to its track"
+            );
         }
     }
 }

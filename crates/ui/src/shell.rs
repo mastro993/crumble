@@ -2,19 +2,89 @@
 
 mod chrome;
 mod rail;
+pub(crate) mod sidebar;
+pub(crate) mod toast;
 
 pub(crate) use chrome::view;
 
 use crate::route::{History, Route};
+use crate::transcription::ask::{ConsentAsk, ReplaceAsk};
+use crumble_notes::NoteId;
+use rune_kit::PaneState;
 
-/// Which page shows, and where Back and Forward lead.
-#[derive(Default)]
+/// The context menu that is open, and where it opened.
+pub(crate) enum OpenMenu {
+    /// An Agenda row's, over its Note.
+    AgendaRow {
+        /// Key of the row it belongs to; focus returns there.
+        row: String,
+        note: NoteId,
+        at: rune::PointerPress,
+    },
+    /// The shown Note's actions, below their button in the header.
+    NoteActions,
+}
+
+/// The dialog that is open.
+pub(crate) enum OpenDialog {
+    /// Asks before deleting a Note.
+    DeleteNote(NoteId),
+    /// Asks before deleting a Note's Recording.
+    DeleteRecording(NoteId),
+    /// Asks before closing the window while a title or Memo cannot be saved.
+    CloseWithoutSaving,
+    /// Asks before sending Recordings to a remote Model.
+    Consent(ConsentAsk),
+    /// Asks before a new Transcript replaces a Note's.
+    TranscribeAgain(ReplaceAsk),
+}
+
+/// Which page shows, where Back and Forward lead, the sidebar the pages with one share, and the
+/// menu and dialog that are open.
 pub(crate) struct Shell {
     pub(crate) route: Route,
     history: History,
+    /// Width and openness of the sidebar column, shared by the Agenda list and Settings.
+    pub(crate) sidebar: PaneState,
+    /// Whether the sidebar's grip is held, for its highlight.
+    pub(crate) sidebar_held: bool,
+    pub(crate) menu: Option<OpenMenu>,
+    pub(crate) dialog: Option<OpenDialog>,
+    pub(crate) toast: Option<toast::Shown>,
+}
+
+impl Default for Shell {
+    fn default() -> Self {
+        Self {
+            route: Route::default(),
+            history: History::default(),
+            sidebar: sidebar::pane(),
+            sidebar_held: false,
+            menu: None,
+            dialog: None,
+            toast: None,
+        }
+    }
 }
 
 impl Shell {
+    /// Whether the page on screen has a sidebar that the toggle and `Cmd-B` open and close.
+    pub(crate) fn has_sidebar(&self) -> bool {
+        self.route == Route::Agenda
+    }
+
+    /// Shows or hides the sidebar; does nothing on a page without a toggle.
+    pub(crate) fn toggle_sidebar(&mut self) {
+        if self.has_sidebar() {
+            self.sidebar.toggle();
+        }
+    }
+
+    /// Moves the sidebar's width by `delta`, within its limits.
+    pub(crate) fn resize_sidebar_by(&mut self, delta: f32) {
+        self.sidebar.set_width(self.sidebar.width() + delta);
+    }
+
     /// Opens `route` and records the current page for Back.
     pub(crate) fn navigate(&mut self, route: Route) {
         if self.route != route {
@@ -72,6 +142,36 @@ mod tests {
         let mut shell = Shell::default();
         shell.navigate(Route::Home);
         assert!(!shell.can_go_back());
+    }
+
+    #[test]
+    fn the_sidebar_toggles_only_on_the_agenda_page() {
+        let mut shell = Shell::default();
+        shell.toggle_sidebar();
+        assert!(shell.sidebar.is_open(), "Home has no sidebar to toggle");
+        shell.navigate(Route::Agenda);
+        shell.toggle_sidebar();
+        assert!(!shell.sidebar.is_open());
+        shell.navigate(Route::Calendar);
+        shell.toggle_sidebar();
+        assert!(
+            !shell.sidebar.is_open(),
+            "the Calendar page leaves it alone"
+        );
+        shell.navigate(Route::Agenda);
+        shell.toggle_sidebar();
+        assert!(shell.sidebar.is_open());
+    }
+
+    #[test]
+    fn resizing_keeps_the_sidebar_between_240_and_480() {
+        let mut shell = Shell::default();
+        shell.resize_sidebar_by(-1000.0);
+        assert_eq!(shell.sidebar.width(), 240.0);
+        shell.resize_sidebar_by(8.0);
+        assert_eq!(shell.sidebar.width(), 248.0);
+        shell.resize_sidebar_by(1000.0);
+        assert_eq!(shell.sidebar.width(), 480.0);
     }
 
     #[test]

@@ -37,8 +37,6 @@ pub struct AgendaEvents {
     failed: Option<(Span, bool)>,
     /// Whether a read has landed since the last EventKit change.
     read_once: bool,
-    /// Set when a read further back added Events, until [`Self::take_older_read`].
-    older_read: bool,
 }
 
 impl AgendaEvents {
@@ -84,11 +82,6 @@ impl AgendaEvents {
     pub fn mark_stale(&mut self) {
         self.stale = true;
         self.failed = None;
-    }
-
-    /// Whether a read further back added Events since this was last asked; asking clears it.
-    pub fn take_older_read(&mut self) -> bool {
-        std::mem::take(&mut self.older_read)
     }
 
     /// Starts the read [`agenda::next_read`] asks for on `today` in `calendar_ids`, unless it is
@@ -150,7 +143,6 @@ impl AgendaEvents {
                     let known: HashSet<&str> =
                         self.events.iter().map(|event| event.id.as_str()).collect();
                     events.retain(|event| !known.contains(event.id.as_str()));
-                    self.older_read |= !events.is_empty();
                     self.events.extend(events.into_iter().map(Rc::new));
                 } else {
                     Tracked::set(&mut self.events, events.into_iter().map(Rc::new).collect());
@@ -200,7 +192,6 @@ mod tests {
         assert!(!agenda.first_read_pending());
         assert_eq!(agenda.span(), Some(&span));
         assert!(!agenda.poll());
-        assert!(!agenda.take_older_read());
     }
 
     #[test]

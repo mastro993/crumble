@@ -2,12 +2,15 @@
 //! snapshot never reads the Mac's Calendars or the user's database and asks for no permission.
 
 use crate::crumble::Crumble;
+use chrono::Utc;
 use chrono::{DateTime, Duration, Local, NaiveDate, NaiveTime, TimeZone};
+use crumble_calendar::agenda::Span;
 use crumble_eventkit::{
     Access, Account, Calendar, Event, Join, Participant, Provider, Response, When,
 };
+use crumble_notes::Notes;
 use crumble_store::Store;
-use crumble_sync::{CalendarEvents, CalendarSync};
+use crumble_sync::{AgendaEvents, CalendarEvents, CalendarSync};
 
 /// A window with made-up Calendars and a week of Events around `now`, on the Home page, with no
 /// EventKit reader.
@@ -20,13 +23,61 @@ pub fn state(now: DateTime<Local>) -> Crumble {
         calendar("work-cal", "work", "Work", 0x4285f4),
         calendar("home-cal", "home", "Home", 0x34a853),
     ];
+    let today = now.date_naive();
     let mut crumble = Crumble::new(
         Store::in_memory(),
+        notes(now),
         CalendarSync::fixture(Access::Granted, accounts, calendars),
     );
-    crumble.calendar.focused = now.date_naive();
-    crumble.calendar.events = CalendarEvents::fixture(events(now.date_naive()));
+    crumble.calendar.focused = today;
+    crumble.calendar.events = CalendarEvents::fixture(events(today));
+    // The Agenda has read the 30 days either side of today, as its first read does.
+    let span = Span {
+        from: today - Duration::days(30),
+        to: today + Duration::days(31),
+        calendar_ids: vec!["work-cal".into(), "home-cal".into()],
+    };
+    crumble.agenda.events = AgendaEvents::fixture(events(today), span);
     crumble
+}
+
+/// A Note for the Standup and Quick notes from yesterday and the morning, all made up.
+fn notes(now: DateTime<Local>) -> Notes {
+    let mut notes = Notes::in_memory();
+    let today = now.date_naive();
+    let made = |notes: &mut Notes,
+                event: Option<&Event>,
+                at: DateTime<Local>,
+                title: Option<&str>,
+                memo: &str| {
+        let at = at.with_timezone(&Utc);
+        let result = notes.create(event, at).and_then(|note| {
+            notes.set_title(&note.id, title, at)?;
+            notes.set_memo(&note.id, memo, at)
+        });
+        if let Err(error) = result {
+            panic!("fixture Note: {error}");
+        }
+    };
+    let standup = events(today)
+        .into_iter()
+        .find(|event| event.id == "standup");
+    made(
+        &mut notes,
+        standup.as_ref(),
+        at(today, 9, 30),
+        Some("Standup notes"),
+        "Ship the calendar redesign this week.\nAsk Sam about the offsite budget.",
+    );
+    made(
+        &mut notes,
+        None,
+        at(today - Duration::days(1), 16, 20),
+        Some("Groceries"),
+        "Oat milk, coffee, lemons.",
+    );
+    made(&mut notes, None, at(today, 8, 40), None, "");
+    notes
 }
 
 fn account(id: &str, name: &str, provider: Provider) -> Account {
@@ -113,7 +164,8 @@ fn events(today: NaiveDate) -> Vec<Event> {
         Event {
             description: Some(
                 "Walk through the new onboarding screens.\n\nBring questions on the empty \
-                 states, the permission prompts and the copy, and read the notes before we start."
+                 states, the permission prompts and the copy, and read the notes at \
+                 https://example.com/review before we start."
                     .into(),
             ),
             join: Some(meet("design-review")),
