@@ -6,10 +6,14 @@ mod calendars_popover;
 mod crumble;
 pub mod fixture;
 mod icons;
+mod local_models;
+mod providers;
 mod route;
 mod scenes;
 mod settings;
 mod shell;
+#[cfg(test)]
+mod test_support;
 
 pub use crumble::Crumble;
 pub use scenes::{SCENES, Scene, spec};

@@ -1,7 +1,7 @@
 //! The Settings page: the sidebar of sections and the section beside it.
 
 use super::form::{CONTENT_MAX_WIDTH, GROUP_GAP, PAGE_PADDING, TITLE_GAP};
-use super::{SettingsSection, calendars, general, recording};
+use super::{SettingsSection, calendars, general, models, recording};
 use crate::crumble::Crumble;
 use crumble_theme::Surfaces;
 use rune::{Cx, El, ScrollSpec, TextStyle, col, row, text};
@@ -100,6 +100,12 @@ fn content(s: &Crumble, k: &Kit, ui: &Surfaces, layer: &mut Vec<El>) -> El {
         SettingsSection::General => general::view(s, k, ui, layer),
         SettingsSection::Calendars => calendars::view(s, k, ui),
         SettingsSection::Recording => recording::view(s, k, ui),
+        SettingsSection::Transcription => models::transcription(s, k, ui, layer),
+        SettingsSection::Summary => models::summary(s, k, ui, layer),
+        SettingsSection::Intelligence => models::intelligence(s, k, ui, layer),
+        SettingsSection::Providers => crate::providers::list::view(s, k, ui),
+        // rune-migration-9: the Local Models list.
+        SettingsSection::LocalModels => Vec::new(),
     };
     let column = col()
         .key(format!("settings-{}", section.key()))

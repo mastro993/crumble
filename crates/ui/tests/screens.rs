@@ -9,6 +9,8 @@ use std::time::SystemTime;
 // The crate root of a test file looks for modules beside it, so each area names its folder.
 #[path = "screens/calendars_popover.rs"]
 mod calendars_popover;
+#[path = "screens/providers.rs"]
+mod providers;
 #[path = "screens/settings.rs"]
 mod settings;
 
@@ -77,6 +79,11 @@ fn every_scene_is_listed_once() {
             "calendars-popover-empty",
             "calendars-popover-disabled",
             "settings-recording",
+            "settings-transcription",
+            "settings-summary",
+            "settings-intelligence",
+            "providers",
+            "provider-dialog",
         ]
     );
 }

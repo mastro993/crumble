@@ -2,10 +2,16 @@
 //! snapshot never reads the Mac's Calendars or the user's database and asks for no permission.
 
 use crate::crumble::Crumble;
+use crate::local_models::LocalModels;
+use crate::providers::Providers;
+use crate::settings::{LanguageRow, ModelSettings};
 use chrono::{DateTime, Duration, Local, NaiveDate, NaiveTime, TimeZone};
 use crumble_eventkit::{Access, Account, Calendar, Event, Provider, When};
+use crumble_local_models::Downloaded;
 use crumble_notify::Status;
-use crumble_store::{AccountColor, Store};
+use crumble_remote::Provider as Remote;
+use crumble_store::{AccountColor, ProviderSettings, Store};
+use crumble_summarize::Availability;
 use crumble_sync::{CalendarEvents, CalendarSync};
 
 /// A window with made-up Calendars and a week of Events around `now`, on the Home page, with no
@@ -30,9 +36,47 @@ pub fn state(now: DateTime<Local>) -> Crumble {
         .set_account_color("home", AccountColor::PALETTE[2]);
     crumble.sync_alias_fields();
     crumble.settings.notifications = Some(Status::Allowed);
+    ai(&mut crumble);
     crumble.calendar.focused = now.date_naive();
     crumble.calendar.events = CalendarEvents::fixture(events(now.date_naive()));
     crumble
+}
+
+/// The AI sections' state: Apple's Model able to run with three locales, two downloaded Local
+/// Models, a company with a key, a server on this Mac, and Summaries by the company. No key is
+/// real: the Keychain here is in memory.
+fn ai(crumble: &mut Crumble) {
+    let language = |locale: &str, name: &str| LanguageRow {
+        locale: Some(locale.to_owned()),
+        name: name.to_owned(),
+    };
+    let system = LanguageRow {
+        locale: None,
+        name: "System (English)".to_owned(),
+    };
+    let languages = vec![
+        system,
+        language("en_US", "English"),
+        language("it_IT", "Italian"),
+    ];
+    crumble.settings.models = ModelSettings::fixture(Availability::Available, languages);
+    crumble.providers = Providers::fixture(&[Remote::Anthropic, Remote::OpenAi]);
+    let downloaded = (crumble_local_models::catalog().iter().take(2))
+        .map(|model| Downloaded {
+            model: model.clone(),
+            offered: true,
+        })
+        .collect();
+    crumble.local_models = LocalModels::fixture(downloaded);
+    let server = ProviderSettings {
+        base_url: Some("http://localhost:11434/v1".to_owned()),
+        summary_model: Some("llama3.2".to_owned()),
+        ..ProviderSettings::default()
+    };
+    crumble
+        .store
+        .set_provider(Remote::OpenAiCompatible.id(), server);
+    crumble.store.set_summary_provider(Remote::Anthropic.id());
 }
 
 fn account(id: &str, name: &str, provider: Provider) -> Account {

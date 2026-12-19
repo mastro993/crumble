@@ -12,12 +12,28 @@ pub(crate) enum SettingsSection {
     General,
     Calendars,
     Recording,
+    Transcription,
+    Summary,
+    Intelligence,
+    Providers,
+    LocalModels,
 }
 
 impl SettingsSection {
     /// The sidebar's groups, each a label over its sections, in the order they show.
-    pub(crate) const GROUPS: &'static [(&'static str, &'static [Self])] =
-        &[("App", &[Self::General, Self::Calendars, Self::Recording])];
+    pub(crate) const GROUPS: &'static [(&'static str, &'static [Self])] = &[
+        ("App", &[Self::General, Self::Calendars, Self::Recording]),
+        (
+            "AI",
+            &[
+                Self::Transcription,
+                Self::Summary,
+                Self::Intelligence,
+                Self::Providers,
+                Self::LocalModels,
+            ],
+        ),
+    ];
 
     /// The section's name, in the sidebar and over its settings.
     pub(crate) fn title(self) -> &'static str {
@@ -25,6 +41,11 @@ impl SettingsSection {
             Self::General => "General",
             Self::Calendars => "Calendars",
             Self::Recording => "Recording",
+            Self::Transcription => "Transcription",
+            Self::Summary => "Summary",
+            Self::Intelligence => "Intelligence",
+            Self::Providers => "Providers",
+            Self::LocalModels => "Local Models",
         }
     }
 
@@ -34,6 +55,11 @@ impl SettingsSection {
             Self::General => "general",
             Self::Calendars => "calendars",
             Self::Recording => "recording",
+            Self::Transcription => "transcription",
+            Self::Summary => "summary",
+            Self::Intelligence => "intelligence",
+            Self::Providers => "providers",
+            Self::LocalModels => "local-models",
         }
     }
 
@@ -42,6 +68,11 @@ impl SettingsSection {
             Self::General => &icons::SETTINGS,
             Self::Calendars => &icons::CALENDARS,
             Self::Recording => &icons::MIC,
+            Self::Transcription => &icons::VOICE,
+            Self::Summary => &icons::PENCIL,
+            Self::Intelligence => &icons::AI_BRAIN,
+            Self::Providers => &icons::GLOBE,
+            Self::LocalModels => &icons::CHIP,
         }
     }
 }
@@ -62,7 +93,12 @@ mod tests {
             [
                 SettingsSection::General,
                 SettingsSection::Calendars,
-                SettingsSection::Recording
+                SettingsSection::Recording,
+                SettingsSection::Transcription,
+                SettingsSection::Summary,
+                SettingsSection::Intelligence,
+                SettingsSection::Providers,
+                SettingsSection::LocalModels,
             ]
         );
     }
@@ -73,5 +109,22 @@ mod tests {
         assert_eq!(label, "App");
         let titles: Vec<_> = sections.iter().map(|section| section.title()).collect();
         assert_eq!(titles, ["General", "Calendars", "Recording"]);
+    }
+
+    #[test]
+    fn the_ai_group_holds_the_jobs_providers_and_local_models_in_order() {
+        let (label, sections) = SettingsSection::GROUPS[1];
+        assert_eq!(label, "AI");
+        let titles: Vec<_> = sections.iter().map(|section| section.title()).collect();
+        assert_eq!(
+            titles,
+            [
+                "Transcription",
+                "Summary",
+                "Intelligence",
+                "Providers",
+                "Local Models"
+            ]
+        );
     }
 }

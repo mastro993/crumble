@@ -10,6 +10,11 @@ fn settings_lists_its_sections_and_opens_on_general() {
         ("settings-nav-general", "General"),
         ("settings-nav-calendars", "Calendars"),
         ("settings-nav-recording", "Recording"),
+        ("settings-nav-transcription", "Transcription"),
+        ("settings-nav-summary", "Summary"),
+        ("settings-nav-intelligence", "Intelligence"),
+        ("settings-nav-providers", "Providers"),
+        ("settings-nav-local-models", "Local Models"),
     ] {
         assert_eq!(label_of(&labels, key).as_deref(), Some(label), "{key}");
     }

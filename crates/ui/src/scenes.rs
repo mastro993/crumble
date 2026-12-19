@@ -7,6 +7,7 @@ use crate::settings::SettingsSection;
 use crate::shell;
 use crumble_eventkit::Access;
 use crumble_notify::Status;
+use crumble_remote::Provider;
 use crumble_sync::CalendarSync;
 use rune::{AppSpec, PointerPress};
 
@@ -59,6 +60,23 @@ pub const SCENES: &[Scene] = &[
     ("settings-recording", |s| {
         settings(s, SettingsSection::Recording);
         s.settings.notifications = Some(Status::Denied);
+    }),
+    // Settings › Transcription, Summary, Intelligence: the Provider and Model selects.
+    ("settings-transcription", |s| {
+        settings(s, SettingsSection::Transcription)
+    }),
+    ("settings-summary", |s| {
+        settings(s, SettingsSection::Summary)
+    }),
+    ("settings-intelligence", |s| {
+        settings(s, SettingsSection::Intelligence)
+    }),
+    // Settings › Providers, Connected over Available.
+    ("providers", |s| settings(s, SettingsSection::Providers)),
+    // A Provider that needs a key and has none, in its dialog.
+    ("provider-dialog", |s| {
+        settings(s, SettingsSection::Providers);
+        s.show_provider_dialog(Provider::Gemini);
     }),
 ];
 

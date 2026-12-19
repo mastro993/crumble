@@ -3,6 +3,8 @@
 
 use crate::calendar::CalendarPage;
 use crate::calendars_popover::CalendarsPopover;
+use crate::local_models::LocalModels;
+use crate::providers::Providers;
 use crate::settings::SettingsPage;
 use crate::shell::Shell;
 use crumble_eventkit::Access;
@@ -21,6 +23,12 @@ pub struct Crumble {
     pub(crate) calendar: CalendarPage,
     pub(crate) settings: SettingsPage,
     pub(crate) popover: CalendarsPopover,
+    /// Remote Providers' keys and Models, and the dialog that sets one up.
+    pub(crate) providers: Providers,
+    /// The downloaded Local Models.
+    pub(crate) local_models: LocalModels,
+    /// The handle jobs report back through, `None` until [`Crumble::connect`].
+    pub(crate) app: Option<AppHandle<Crumble>>,
     /// Whether [`Crumble::attach_live`] ran.
     attached: bool,
 }
@@ -35,6 +43,9 @@ impl Crumble {
             calendar: CalendarPage::new(),
             settings: SettingsPage::default(),
             popover: CalendarsPopover::default(),
+            providers: Providers::fixture(&[]),
+            local_models: LocalModels::default(),
+            app: None,
             attached: false,
         }
     }
@@ -42,7 +53,15 @@ impl Crumble {
     /// The state of the running app: Crumble's database, and sync types with no reader until
     /// [`Crumble::attach_live`] runs in `on_ready`, after the first frame.
     pub fn live() -> Self {
-        Self::new(Store::open(), CalendarSync::default())
+        let mut crumble = Self::new(Store::open(), CalendarSync::default());
+        crumble.providers = Providers::live();
+        crumble.local_models = LocalModels::live();
+        crumble
+    }
+
+    /// Lets jobs on the task pool report back to the window.
+    pub fn connect(&mut self, app: AppHandle<Crumble>) {
+        self.app = Some(app);
     }
 
     /// Starts reading EventKit: the access, the Accounts and Calendars, and the Calendar page's
@@ -52,6 +71,7 @@ impl Crumble {
             return;
         }
         self.attached = true;
+        self.connect(app.clone());
         let handle = app.clone();
         let waker: rune::Waker = Arc::new(move || handle.wake());
         self.calendars.attach(waker.clone());
@@ -59,6 +79,7 @@ impl Crumble {
         self.settings.attach(waker);
         self.refresh_events(false);
         self.refresh_notifications();
+        self.read_apple();
     }
 
     /// Opens the page before this one in the history, if any.
@@ -85,7 +106,7 @@ impl Crumble {
 
     /// Takes what EventKit reads landed. True when something drawn changed, so a window at rest
     /// draws nothing.
-    pub(crate) fn poll(&mut self) -> bool {
+    pub(crate) fn poll(&mut self, now: f64) -> bool {
         // An EventKit change, or an answer to the access prompt, can move the Events too.
         let polled = self.calendars.poll();
         if polled.changed {
@@ -95,7 +116,10 @@ impl Crumble {
         let cleared = reread(polled).is_some_and(|force| self.refresh_events(force));
         let landed = self.calendar.events.poll();
         let notified = self.settings.poll();
-        polled.changed || cleared || landed || notified
+        let shown = self.poll_settings_shown();
+        let apple = self.poll_apple(now);
+        let paused = self.poll_key_pause(now);
+        polled.changed || cleared || landed || notified || shown || apple || paused
     }
 }
 
@@ -107,8 +131,8 @@ fn reread(polled: Polled) -> Option<bool> {
 }
 
 /// `AppSpec::poll`: [`Crumble::poll`], drawing without animation when it changed anything.
-pub(crate) fn poll(s: &mut Crumble, _: f64, tx: &mut Tx) -> bool {
-    let changed = s.poll();
+pub(crate) fn poll(s: &mut Crumble, now: f64, tx: &mut Tx) -> bool {
+    let changed = s.poll(now);
     if changed {
         tx.instant();
     }

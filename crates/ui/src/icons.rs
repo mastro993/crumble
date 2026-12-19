@@ -33,4 +33,9 @@ icons! {
     TICK = "Tick02Icon.svg",
     CHEVRON_LEFT = "ArrowLeft01Icon.svg",
     CHEVRON_RIGHT = "ArrowRight01Icon.svg",
+    CANCEL = "Cancel01Icon.svg",
+    AI_BRAIN = "AiBrain01Icon.svg",
+    CHIP = "CpuIcon.svg",
+    VOICE = "VoiceIcon.svg",
+    GLOBE = "Globe02Icon.svg",
 }
