@@ -7,6 +7,8 @@ use rune::{App, Env, Runtime};
 use std::time::SystemTime;
 
 // A target's root file looks for its modules beside it, so each area names its own file.
+#[path = "screens/accessibility.rs"]
+mod accessibility;
 #[path = "screens/agenda.rs"]
 mod agenda;
 #[path = "screens/calendar.rs"]
