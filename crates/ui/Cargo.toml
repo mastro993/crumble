@@ -8,11 +8,9 @@ publish.workspace = true
 
 [dependencies]
 anyhow.workspace = true
-async-channel.workspace = true
 chrono.workspace = true
 crumble-audio.workspace = true
 crumble-calendar.workspace = true
-gpui-kit.workspace = true
 crumble-eventkit.workspace = true
 crumble-local-models.workspace = true
 crumble-notes.workspace = true
@@ -23,9 +21,8 @@ crumble-summarize.workspace = true
 crumble-sync.workspace = true
 crumble-theme.workspace = true
 crumble-transcribe.workspace = true
-
-[dev-dependencies]
-gpui-kit = { workspace = true, features = ["test-support"] }
+rune.workspace = true
+rune-kit = { workspace = true, features = ["extra-widgets", "menu", "shell-layout"] }
 
 [lints]
 workspace = true

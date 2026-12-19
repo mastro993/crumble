@@ -1,6 +1,6 @@
 //! Local Models: the Models Crumble downloads and runs itself, on the Mac (ADR 0010). This
 //! crate manages them: the list from Handy, the models folder, downloads and deletion. Running
-//! one is `crumble-transcribe`'s job. No GPUI.
+//! one is `crumble-transcribe`'s job. No Rune, no C++.
 
 mod catalog;
 mod download;

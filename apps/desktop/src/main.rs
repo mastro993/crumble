@@ -1,48 +1,9 @@
-//! Native desktop lifecycle: menus, key bindings, and the main window.
+//! Native desktop lifecycle: the window, its menus and key bindings, and the two ways to start:
+//! live on the Mac's data, or headless on fixture state.
 
-use crumble_ui::{GoBack, GoForward, NextPeriod, PreviousPeriod, ShowToday, ToggleSidebar};
-use gpui_kit::component::TitleBar;
-#[cfg(feature = "mcp")]
-mod mcp;
-
-use gpui_kit::{
-    App, AppContext, Bounds, KeyBinding, Menu, MenuItem, TitlebarOptions, WindowBounds,
-    WindowOptions, actions, point, px, size,
-};
-
-actions!(
-    crumble,
-    [
-        /// Quits the native application.
-        Quit
-    ]
-);
-
-/// macOS draws the app under a transparent titlebar; other platforms keep native decorations.
-fn window_chrome() -> WindowOptions {
-    if cfg!(target_os = "macos") {
-        let base = TitleBar::window_options();
-        WindowOptions {
-            titlebar: base.titlebar.map(|titlebar| {
-                let (x, y) = crumble_theme::TRAFFIC_LIGHTS_ORIGIN;
-                TitlebarOptions {
-                    title: Some("Crumble".into()),
-                    traffic_light_position: Some(point(px(x), px(y))),
-                    ..titlebar
-                }
-            }),
-            ..base
-        }
-    } else {
-        WindowOptions {
-            titlebar: Some(TitlebarOptions {
-                title: Some("Crumble".into()),
-                ..Default::default()
-            }),
-            ..Default::default()
-        }
-    }
-}
+use crumble_theme::HEADER_HEIGHT;
+use crumble_ui::{Crumble, app, fixture};
+use rune::{App, AppHandle, MenuItem, Shortcut, Titlebar};
 
 fn main() -> std::process::ExitCode {
     // A Local Model's worker is this binary started again (ADR 0010); it never opens a window.
@@ -57,86 +18,89 @@ fn main() -> std::process::ExitCode {
 }
 
 fn run() -> anyhow::Result<()> {
-    #[cfg(target_os = "linux")]
-    anyhow::ensure!(
-        gpui_kit::guess_compositor() != "Headless",
-        "Crumble requires a Wayland or X11 desktop session."
-    );
-    gpui_kit::application()
-        .with_assets(crumble_ui::Assets)
-        .run(|cx: &mut App| {
-            crumble_ui::init(cx);
-            #[cfg(feature = "mcp")]
-            let bridge = mcp::Bridge::new(cx);
-            cx.on_action(|_: &Quit, cx| cx.quit());
-            let modifier = if cfg!(target_os = "macos") {
-                "cmd"
+    // `--snap`, `--tree`, `--script` and listings run headless: they get fixture state, so they
+    // ask the Mac for nothing and never touch the user's database.
+    let headless = rune::is_headless();
+    let app = app()
+        .init(move || {
+            if headless {
+                fixture::state(chrono::Local::now())
             } else {
-                "ctrl"
-            };
-            let key = |key: &str| format!("{modifier}-{key}");
-            cx.bind_keys([
-                KeyBinding::new(&key("q"), Quit, None),
-                KeyBinding::new(&key("b"), ToggleSidebar, None),
-                KeyBinding::new(&key("["), GoBack, None),
-                KeyBinding::new(&key("]"), GoForward, None),
-                // Handled only while the Calendar page is open.
-                KeyBinding::new(&key("t"), ShowToday, None),
-                KeyBinding::new(&key("left"), PreviousPeriod, None),
-                KeyBinding::new(&key("right"), NextPeriod, None),
-            ]);
-            // Posts a Suggestion for an invented Event, to try notifications by hand.
-            #[cfg(debug_assertions)]
-            cx.bind_keys([KeyBinding::new(
-                &key("alt-shift-s"),
-                crumble_ui::SuggestSample,
-                None,
-            )]);
-            cx.set_menus(vec![
-                Menu {
-                    name: "Crumble".into(),
-                    disabled: false,
-                    items: vec![MenuItem::action("Quit Crumble", Quit)],
-                },
-                Menu {
-                    name: "View".into(),
-                    disabled: false,
-                    items: vec![MenuItem::action("Toggle Sidebar", ToggleSidebar)],
-                },
-                Menu {
-                    name: "Go".into(),
-                    disabled: false,
-                    items: vec![
-                        MenuItem::action("Back", GoBack),
-                        MenuItem::action("Forward", GoForward),
-                    ],
-                },
-            ]);
-            cx.on_window_closed(|cx, _| {
-                if cx.windows().is_empty() {
-                    cx.quit();
-                }
-            })
-            .detach();
-            let mut bounds = Bounds::centered(None, size(px(1180.0), px(728.0)), cx);
-            bounds.origin.x = px(f32::from(bounds.origin.x).floor());
-            bounds.origin.y = px(f32::from(bounds.origin.y).floor());
-            let options = WindowOptions {
-                app_id: Some("crumble".into()),
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                window_min_size: Some(size(px(860.0), px(588.0))),
-                ..window_chrome()
-            };
-            if let Err(error) = gpui_kit::open_window(options, cx, |window, cx| {
-                crumble_theme::follow_window(window, cx);
-                #[cfg(feature = "mcp")]
-                bridge.install(window, cx);
-                cx.new(|cx| crumble_ui::NativeView::new(window, cx))
-            }) {
-                eprintln!("Could not open Crumble: {error}");
-                cx.quit();
+                Crumble::live()
             }
-            cx.activate(true);
-        });
+        })
+        .titlebar(Titlebar::new(HEADER_HEIGHT))
+        .app_id("crumble");
+    let app = menus(app)?;
+    if headless {
+        app.run();
+    } else {
+        // EventKit starts reading after the first frame, so the window opens at once.
+        let handle = app.handle();
+        Crumble::hear_suggestion_clicks(&handle);
+        app.on_ready(move |_| attach(&handle)).run();
+    }
     Ok(())
+}
+
+/// Starts the readers that wake the window: EventKit's observer and its reads.
+fn attach(handle: &AppHandle<Crumble>) {
+    let readers = handle.clone();
+    handle.update(move |crumble, tx| crumble.attach_live(&readers, tx.wall_time()));
+}
+
+/// The View and Go menus. Rune supplies the app menu with Quit. Previous, Next and Today act
+/// only on the Calendar page, and Toggle Sidebar only on the Agenda page.
+fn menus(app: App<Crumble>) -> anyhow::Result<App<Crumble>> {
+    let item =
+        |title: &str, id: &str, menu: &str, keys: &str, action: fn(&mut Crumble, &mut rune::Tx)| {
+            anyhow::Ok(
+                MenuItem::new(title, action)
+                    .keys_first()
+                    .id(id)
+                    .menu(menu)
+                    .key_equivalent(keys.parse::<Shortcut>()?),
+            )
+        };
+    let app = app
+        .menu_item(item("Today", "view-today", "View", "mod+t", |s, tx| {
+            s.calendar_today(tx.wall_time())
+        })?)
+        .menu_item(item(
+            "Previous Period",
+            "view-previous",
+            "View",
+            "mod+left",
+            |s, _| s.calendar_step(false),
+        )?)
+        .menu_item(item(
+            "Next Period",
+            "view-next",
+            "View",
+            "mod+right",
+            |s, _| s.calendar_step(true),
+        )?)
+        .menu_item(item(
+            "Toggle Sidebar",
+            "view-sidebar",
+            "View",
+            "mod+b",
+            |s, tx| {
+                s.toggle_sidebar();
+                tx.animated();
+            },
+        )?)
+        .menu_item(item("Back", "go-back", "Go", "mod+[", |s, _| s.go_back())?)
+        .menu_item(item("Forward", "go-forward", "Go", "mod+]", |s, _| {
+            s.go_forward()
+        })?);
+    #[cfg(debug_assertions)]
+    let app = app.menu_item(item(
+        "Suggest Sample Meeting",
+        "debug-suggest-sample",
+        "Debug",
+        "mod+alt+shift+s",
+        |s, tx| s.suggest_sample(tx),
+    )?);
+    Ok(app)
 }

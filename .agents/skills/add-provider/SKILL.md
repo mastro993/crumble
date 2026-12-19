@@ -14,7 +14,7 @@ description: Add a remote Provider to Crumble, a company's or server's Models re
    - `crates/remote/src/provider.rs`: the variant, its `id()`, `name()` and `remote()` arms, and its place in `Provider::ALL` and `Provider::REMOTE`.
    - `crates/remote/src/remote/<id>.rs`, the descriptor, and its `pub(crate) mod` line in `crates/remote/src/remote.rs`.
    - `assets/lobehub/<id>.svg` and its row in `assets/lobehub/README.md`.
-   - `LOGOS` in `crates/ui/src/assets.rs`, and the arm in `logo()` in `crates/ui/src/native_view/providers/logo.rs`.
+   - `logos!` and the arm in `logo()`, in `crates/ui/src/providers/logo.rs`.
    - A wire adapter in `crates/summarize/src/remote/` or `crates/transcribe/src/remote/`, only when the API is new.
    - `crates/remote/src/remote/tests.rs`, and a list parser test in the descriptor's own file.
 3. **Document.** Step 8: ADR 0011's count, `Provider` list, tables, ping list and Chat and Transcription APIs lists; the Provider list in `providers.md`; the per-Provider requests in `transcripts-and-summaries.md`; the examples in `CONTEXT.md`; and, for a new chat adapter, the `crates/summarize` row in `native.md`.

@@ -1,17 +1,32 @@
-//! Native application views and framework integration.
+//! Crumble's views and presentation state, on Rune (ADR 0012).
 
-mod assets;
-mod native_view;
+mod account_color;
+mod agenda;
+mod calendar;
+mod calendars_popover;
+mod crumble;
+mod engines;
+mod event_details;
+pub mod fixture;
+mod icons;
+mod local_models;
+mod note;
+mod providers;
+mod recording;
+mod route;
+mod scenes;
+mod settings;
+mod shell;
+mod suggestions;
+mod summarization;
+#[cfg(test)]
+mod test_support;
+mod transcription;
 
-pub use assets::Assets;
-#[cfg(debug_assertions)]
-pub use native_view::SuggestSample;
-pub use native_view::{
-    GoBack, GoForward, NativeView, NextPeriod, PreviousPeriod, ShowToday, ToggleSidebar,
-};
+pub use crumble::Crumble;
+pub use scenes::{SCENES, Scene, app, spec};
 
-/// Initializes the unmodified component library and application typography.
-pub fn init(cx: &mut gpui_kit::App) {
-    gpui_kit::init(cx);
-    crumble_theme::init(cx);
-}
+/// The window's starting size, in points.
+pub const SIZE: (f32, f32) = (1180.0, 728.0);
+/// The smallest the window resizes to.
+pub const MIN_SIZE: (f32, f32) = (860.0, 588.0);

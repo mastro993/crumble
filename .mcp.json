@@ -1,9 +1,9 @@
 {
   "mcpServers": {
-    "gpui-crumble": {
+    "rune-crumble": {
       "type": "stdio",
-      "command": "gpui-mcp",
-      "args": ["--app-id", "crumble"]
+      "command": "rune",
+      "args": ["inspect", "--socket", "/tmp/crumble-inspect.sock", "mcp"]
     }
   }
 }
