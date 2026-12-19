@@ -20,10 +20,16 @@ stage() {
 	fi
 }
 
-# 1. Nothing outside the ADRs and the plan names GPUI, gpui-kit or gpui-mcp.
+# 1. Nothing outside the ADRs and the plan names GPUI, gpui-kit or gpui-mcp. Two exceptions:
+# `scripts/check-crate-boundaries.py`, the guard that keeps GPUI out (ADR 0012), and ADR 0002's
+# file name, which never changes, so each line drops it before the match and a link to that ADR
+# is no mention.
 no_gpui() {
 	matches=$(rg -l -i --hidden -g '!.git' -g '!docs/adr/**' -g '!docs/plans/**' \
-		-g '!scripts/rune-migration-check.sh' gpui .)
+		-g '!scripts/rune-migration-check.sh' -g '!scripts/check-crate-boundaries.py' gpui . |
+		while IFS= read -r file; do
+			sed 's/0002-crates-split-on-gpui-boundary\.md//g' "$file" | grep -qi gpui && echo "$file"
+		done)
 	[ -z "$matches" ] && return 0
 	echo "$matches" | sort
 	echo "$(echo "$matches" | wc -l | tr -d ' ') files still mention gpui"
