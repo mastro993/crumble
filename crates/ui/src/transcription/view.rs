@@ -117,7 +117,7 @@ pub(crate) fn tab(s: &Crumble, ui: &Surfaces, note: &Note) -> El {
                         .color(ui.ink),
                 )
         });
-    // ponytail: every line is built each frame; build only the visible ones if hour-long
+    // Every line is built each frame; build only the visible ones if hour-long
     // Transcripts feel slow.
     body.child(
         text(transcribed_by(&made.provider, &made.model))

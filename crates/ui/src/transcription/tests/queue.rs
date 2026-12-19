@@ -175,3 +175,49 @@ fn transcribe_all_asks_once_for_a_remote_model_and_sends_nothing_before_the_answ
     assert!(!runtime.state.transcription.busy(&id) && !runtime.state.transcription.busy(&other));
     assert_eq!(transcribed(&runtime), 0);
 }
+
+#[test]
+fn a_saved_length_never_opens_the_consent_question_from_a_background_save() {
+    let (mut runtime, id) = super::stopped_unsaved();
+    runtime.state.provider_reads =
+        crate::provider_reads::ProviderReads::fixture(&[Provider::OpenAi]);
+    runtime
+        .state
+        .store
+        .set_transcription_provider(Provider::OpenAi.id());
+    let now = crate::engines::harness::now();
+    if let Err(error) = runtime.state.notes.set_recording_started(&id, now.into()) {
+        panic!("start the Recording again: {error}");
+    }
+    runtime.state.save_note(now.into());
+    redraw(&mut runtime);
+    assert!(!has(&runtime, CONSENT_SEND_KEY), "nobody asked for it");
+    assert!(!runtime.state.transcription.busy(&id));
+    assert_eq!(super::transcribed(&runtime), 0, "nothing was sent");
+}
+
+#[test]
+fn a_stop_that_queues_nothing_still_counts_for_transcribe_all() {
+    let (mut runtime, _) = super::stopped_unsaved();
+    runtime.state.poll_transcription();
+    let before = runtime.state.untranscribed_count();
+    let now = crate::engines::harness::now();
+    let id = crate::engines::harness::shown(&runtime).id;
+    if let Err(error) = runtime.state.notes.set_recording_started(&id, now.into()) {
+        panic!("start the Recording again: {error}");
+    }
+    // A remote Model nobody agreed to: the saved length queues nothing.
+    runtime.state.provider_reads =
+        crate::provider_reads::ProviderReads::fixture(&[Provider::OpenAi]);
+    runtime
+        .state
+        .store
+        .set_transcription_provider(Provider::OpenAi.id());
+    runtime.state.save_note(now.into());
+    runtime.state.poll_transcription();
+    assert_eq!(
+        runtime.state.untranscribed_count(),
+        before + 1,
+        "the stored Recording waits for Transcribe all"
+    );
+}
