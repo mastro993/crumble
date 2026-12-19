@@ -6,6 +6,16 @@ use rune_core::{Latest, Tracked, Waker};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+/// What one [`CalendarSync::poll`] found.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Polled {
+    /// The access, the Accounts or the Calendars changed, so the window draws.
+    pub changed: bool,
+    /// EventKit reported a change, or an answer to the access prompt came: Events already read
+    /// may be stale even when the lists above are not.
+    pub eventkit_changed: bool,
+}
+
 /// What Crumble knows of the user's Accounts and Calendars.
 ///
 /// Once attached it reads them only when access is already granted, so launching never prompts,
@@ -98,13 +108,10 @@ impl CalendarSync {
         });
     }
 
-    /// Follows an EventKit change and takes a landed read. True when the access, the Accounts or
-    /// the Calendars changed, so the window draws; false at rest.
-    pub fn poll(&mut self) -> bool {
-        let mut changed = false;
-        if self.changed.swap(false, Ordering::Acquire) {
-            changed |= self.reload();
-        }
+    /// Follows an EventKit change and takes a landed read. Both flags are false at rest.
+    pub fn poll(&mut self) -> Polled {
+        let eventkit_changed = self.changed.swap(false, Ordering::Acquire);
+        let mut changed = eventkit_changed && self.reload();
         match self.read.take() {
             Some(Ok((accounts, calendars))) => {
                 Tracked::set(&mut self.accounts, accounts);
@@ -115,7 +122,10 @@ impl CalendarSync {
             Some(Err(error)) => eprintln!("Could not read calendars: {error}"),
             None => {}
         }
-        changed
+        Polled {
+            changed,
+            eventkit_changed,
+        }
     }
 
     /// Reads the access again and, when granted, the Accounts and Calendars off the main thread.
@@ -141,7 +151,15 @@ mod tests {
         let mut sync = CalendarSync::fixture(Access::Granted, Vec::new(), Vec::new());
         assert_eq!(sync.access(), Access::Granted);
         assert!(sync.loaded());
-        assert!(!sync.poll());
+        assert_eq!(sync.poll(), Polled::default());
+    }
+
+    #[test]
+    fn an_eventkit_change_is_reported_even_when_the_lists_wait_for_their_read() {
+        let mut sync = CalendarSync::default();
+        sync.changed.store(true, Ordering::Release);
+        assert!(sync.poll().eventkit_changed);
+        assert!(!sync.poll().eventkit_changed, "the flag is taken once");
     }
 
     #[test]
@@ -154,6 +172,6 @@ mod tests {
     fn an_unattached_sync_has_no_access_asked_yet() {
         let mut sync = CalendarSync::default();
         assert_eq!(sync.access(), Access::NotDetermined);
-        assert!(!sync.poll());
+        assert_eq!(sync.poll(), Polled::default());
     }
 }

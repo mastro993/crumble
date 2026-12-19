@@ -64,26 +64,25 @@ impl Crumble {
     }
 
     /// Reads the Events of the dates on screen in the shown Calendars, unless they are already
-    /// read; `force` reads again anyway, as after EventKit reports a change.
-    pub(crate) fn refresh_events(&mut self, force: bool) {
+    /// read; `force` reads again anyway, as after EventKit reports a change. True when the shown
+    /// Events changed at once, as when none are wanted any more.
+    pub(crate) fn refresh_events(&mut self, force: bool) -> bool {
         let CalendarPage { view, focused, .. } = self.calendar;
         let range = (self.calendars.access() == Access::Granted)
             .then(|| view.event_range(focused, self.store.first_day_of_week()))
             .flatten();
         let ids = self.store.shown_calendar_ids(self.calendars.calendars());
-        self.calendar.events.refresh(range, ids, force);
+        self.calendar.events.refresh(range, ids, force)
     }
 
     /// Takes what EventKit reads landed. True when something drawn changed, so a window at rest
     /// draws nothing.
     pub(crate) fn poll(&mut self) -> bool {
         // An EventKit change, or an answer to the access prompt, can move the Events too.
-        let eventkit_changed = self.calendars.poll();
-        if eventkit_changed {
-            self.refresh_events(true);
-        }
-        let events_landed = self.calendar.events.poll();
-        eventkit_changed || events_landed
+        let polled = self.calendars.poll();
+        let cleared = polled.eventkit_changed && self.refresh_events(true);
+        let landed = self.calendar.events.poll();
+        polled.changed || cleared || landed
     }
 }
 

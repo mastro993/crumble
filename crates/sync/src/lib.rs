@@ -13,4 +13,4 @@ mod calendar_sync;
 
 pub use agenda_events::AgendaEvents;
 pub use calendar_events::CalendarEvents;
-pub use calendar_sync::CalendarSync;
+pub use calendar_sync::{CalendarSync, Polled};
