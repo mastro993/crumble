@@ -1,8 +1,9 @@
 //! Navigable routes and the in-memory back/forward history between them.
 
 /// A rail destination.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) enum Route {
+    #[default]
     Home,
     Agenda,
     Calendar,
@@ -19,11 +20,6 @@ impl Route {
             Route::Chat => "Chat",
             Route::Settings => "Settings",
         }
-    }
-
-    /// Whether the page has a second-level sidebar, which the sidebar toggle shows and hides.
-    pub(super) fn has_sidebar(&self) -> bool {
-        *self == Route::Agenda
     }
 
     /// Whether the page runs to the panel's edges, as a page with a column of its own does,

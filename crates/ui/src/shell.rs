@@ -1,0 +1,84 @@
+//! The shell: the page on screen and the in-memory history of pages visited.
+
+mod chrome;
+mod rail;
+
+pub(crate) use chrome::view;
+
+use crate::route::{History, Route};
+
+/// Which page shows, and where Back and Forward lead.
+#[derive(Default)]
+pub(crate) struct Shell {
+    pub(crate) route: Route,
+    history: History,
+}
+
+impl Shell {
+    /// Opens `route` and records the current page for Back.
+    pub(crate) fn navigate(&mut self, route: Route) {
+        if self.route != route {
+            self.history.push(std::mem::replace(&mut self.route, route));
+        }
+    }
+
+    pub(crate) fn go_back(&mut self) {
+        if let Some(route) = self.history.back(self.route.clone()) {
+            self.route = route;
+        }
+    }
+
+    pub(crate) fn go_forward(&mut self) {
+        if let Some(route) = self.history.forward(self.route.clone()) {
+            self.route = route;
+        }
+    }
+
+    pub(crate) fn can_go_back(&self) -> bool {
+        self.history.can_go_back()
+    }
+
+    pub(crate) fn can_go_forward(&self) -> bool {
+        self.history.can_go_forward()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Route, Shell};
+
+    #[test]
+    fn the_app_starts_on_home_with_nowhere_to_go() {
+        let shell = Shell::default();
+        assert_eq!(shell.route, Route::Home);
+        assert!(!shell.can_go_back() && !shell.can_go_forward());
+    }
+
+    #[test]
+    fn a_rail_button_opens_its_page_and_back_returns() {
+        let mut shell = Shell::default();
+        shell.navigate(Route::Calendar);
+        assert_eq!(shell.route, Route::Calendar);
+        assert!(shell.can_go_back());
+        shell.go_back();
+        assert_eq!(shell.route, Route::Home);
+        assert!(shell.can_go_forward());
+        shell.go_forward();
+        assert_eq!(shell.route, Route::Calendar);
+    }
+
+    #[test]
+    fn opening_the_page_already_open_records_nothing() {
+        let mut shell = Shell::default();
+        shell.navigate(Route::Home);
+        assert!(!shell.can_go_back());
+    }
+
+    #[test]
+    fn back_and_forward_with_no_history_stay_put() {
+        let mut shell = Shell::default();
+        shell.go_back();
+        shell.go_forward();
+        assert_eq!(shell.route, Route::Home);
+    }
+}
