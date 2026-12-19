@@ -303,6 +303,16 @@ fn hours(
         .child(scroller)
 }
 
+fn to_px(minutes: f32) -> f32 {
+    minutes / 60.0 * HOUR_HEIGHT
+}
+
+/// The minutes an Event from `start` to `end` takes on screen: short ones stretch to a block that
+/// stays clickable.
+fn span(start: f32, end: f32) -> (f32, f32) {
+    (start, end.max(start + MIN_BLOCK_MINUTES))
+}
+
 /// One day's timed Events, placed by time over the column. Overlapping ones share its width.
 fn day_blocks(date: NaiveDate, shown: &[Shown], ui: &Surfaces, k: &Kit) -> El {
     let timed: Vec<(&Shown, (f32, f32))> = shown
@@ -311,10 +321,9 @@ fn day_blocks(date: NaiveDate, shown: &[Shown], ui: &Surfaces, k: &Kit) -> El {
         .collect();
     let spans: Vec<(f32, f32)> = timed
         .iter()
-        .map(|&(_, (start, end))| (start, end.max(start + MIN_BLOCK_MINUTES)))
+        .map(|&(_, (start, end))| span(start, end))
         .collect();
     let placed = columns(&spans);
-    let to_px = |minutes: f32| minutes / 60.0 * HOUR_HEIGHT;
     let mut day = el()
         .key(format!("week/{date}/blocks"))
         .grow(1.0)
@@ -322,6 +331,7 @@ fn day_blocks(date: NaiveDate, shown: &[Shown], ui: &Surfaces, k: &Kit) -> El {
         .h_full();
     for (((shown, _), (start, end)), (column, width)) in timed.into_iter().zip(spans).zip(placed) {
         let height = to_px(end - start) - BLOCK_GAP_Y;
+        let one_line = to_px(end - start) < TWO_LINE_HEIGHT;
         // A grid of as many equal columns as the overlap holds puts the block in its own.
         let tracks = vec![GridTrack::new(0.0, 1.0); width];
         day = day.child(
@@ -329,9 +339,7 @@ fn day_blocks(date: NaiveDate, shown: &[Shown], ui: &Surfaces, k: &Kit) -> El {
                 .w_full()
                 .h(height)
                 .grid_columns(&tracks)
-                .child(
-                    block(shown, date, height < TWO_LINE_HEIGHT, ui, k).grid_place(column, 1, 0, 1),
-                ),
+                .child(block(shown, date, one_line, ui, k).grid_place(column, 1, 0, 1)),
         );
     }
     day
@@ -413,7 +421,6 @@ fn now_line(days: &[NaiveDate], now: DateTime<Local>, minutes: u32, ui: &Surface
                 line
             }
         }));
-    let _ = k;
     row()
         .key("week-now")
         .absolute(0.0, top)
@@ -421,4 +428,26 @@ fn now_line(days: &[NaiveDate], now: DateTime<Local>, minutes: u32, ui: &Surface
         .h(NOW_LABEL)
         .child(label)
         .child(lines)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_short_event_stretches_to_the_minimum_and_a_long_one_stays() {
+        assert_eq!(span(600.0, 615.0), (600.0, 600.0 + MIN_BLOCK_MINUTES));
+        assert_eq!(span(600.0, 660.0), (600.0, 660.0));
+    }
+
+    #[test]
+    fn a_block_under_45_minutes_shows_only_its_title() {
+        let one_line = |minutes: f32| to_px(minutes) < TWO_LINE_HEIGHT;
+        assert!(one_line(MIN_BLOCK_MINUTES));
+        assert!(one_line(44.0));
+        assert!(
+            !one_line(45.0),
+            "45 min is 36 pt, tall enough for two lines"
+        );
+    }
 }

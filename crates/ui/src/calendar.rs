@@ -5,7 +5,7 @@ mod week;
 use crate::crumble::Crumble;
 use crate::icons;
 use crate::route::Route;
-use chrono::NaiveDate;
+use chrono::{DateTime, Local, NaiveDate};
 use crumble_calendar::{CalendarView, today};
 use crumble_sync::CalendarEvents;
 use crumble_theme::{CONTENT_PADDING, Surfaces, kit};
@@ -13,6 +13,7 @@ use rune::{Cx, El, row, text};
 use rune_kit::{Button, ButtonVariant, IconButton, IconButtonVariant};
 use std::cell::Cell;
 use std::rc::Rc;
+use std::time::SystemTime;
 
 /// What the Calendar page shows.
 pub(crate) struct CalendarPage {
@@ -39,9 +40,9 @@ impl CalendarPage {
 }
 
 impl Crumble {
-    /// Focuses today. Only the Calendar page answers.
-    pub fn calendar_today(&mut self) {
-        self.focus_calendar(today());
+    /// Focuses the date of `now`. Only the Calendar page answers.
+    pub fn calendar_today(&mut self, now: SystemTime) {
+        self.focus_calendar(DateTime::<Local>::from(now).date_naive());
     }
 
     /// Moves the Focused date one Period back or forward. Only the Calendar page answers.
@@ -69,16 +70,17 @@ pub(crate) fn page(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
 }
 
 /// The Today button, while the Period on screen does not hold today.
-pub(crate) fn today_button(s: &Crumble, ui: &Surfaces) -> Option<El> {
+pub(crate) fn today_button(s: &Crumble, cx: &Cx<Crumble>, ui: &Surfaces) -> Option<El> {
     let first_day = s.store.first_day_of_week();
     let CalendarPage { view, focused, .. } = s.calendar;
-    if view.contains(focused, today(), first_day) {
+    let today = DateTime::<Local>::from(cx.wall_time()).date_naive();
+    if view.contains(focused, today, first_day) {
         return None;
     }
     Some(
         Button::new("Today")
             .variant(ButtonVariant::Ghost)
-            .on_press(|s: &mut Crumble| s.calendar_today())
+            .on_press(|s: &mut Crumble, tx: &mut rune::Tx| s.calendar_today(tx.wall_time()))
             .build(kit(ui.dark))
             .key("calendar-today"),
     )

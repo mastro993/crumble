@@ -18,7 +18,7 @@ pub const SCENES: &[Scene] = &[
     ("calendar-week", |s| s.shell.navigate(Route::Calendar)),
 ];
 
-/// The window's spec. The initial state comes from the caller (`App::with_init`), as it holds
+/// The window's spec. The initial state comes from the caller (`App::init`), as it holds
 /// handles made before Rune starts.
 pub fn spec() -> AppSpec<Crumble> {
     AppSpec {

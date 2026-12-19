@@ -61,8 +61,8 @@ fn menus(app: App<Crumble>) -> anyhow::Result<App<Crumble>> {
             )
         };
     Ok(app
-        .menu_item(item("Today", "view-today", "View", "mod+t", |s, _| {
-            s.calendar_today()
+        .menu_item(item("Today", "view-today", "View", "mod+t", |s, tx| {
+            s.calendar_today(tx.wall_time())
         })?)
         .menu_item(item(
             "Previous Period",

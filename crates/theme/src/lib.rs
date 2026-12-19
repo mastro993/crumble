@@ -147,7 +147,7 @@ fn build(surfaces: &Surfaces) -> Kit {
         fg: surfaces.ink,
         accent: surfaces.primary,
     };
-    // Focus rings are the second ink, as in the GPUI build.
+    // Focus rings are the second ink, as before Rune.
     let mut kit = Kit::from_palette_focus(seed, PaletteFocus::Custom(surfaces.muted));
     let c = &mut kit.c;
     c.page = surfaces.page;

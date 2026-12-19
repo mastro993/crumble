@@ -21,6 +21,10 @@ fn render(scene: &str) -> Runtime<Crumble> {
         panic!("no scene named {scene}");
     };
     apply(&mut state);
+    draw(state)
+}
+
+fn draw(state: Crumble) -> Runtime<Crumble> {
     let mut runtime = App::new(spec())
         .with_state(state)
         .headless_runtime(SIZE, Env::new(false, 1.0));
@@ -99,4 +103,76 @@ fn the_calendar_week_scene_places_events_and_opens_at_eight() {
         "the red line labels the time"
     );
     assert!(labels.iter().any(|(key, _)| key == "calendar-title"));
+}
+
+/// A press and release at the middle of the element keyed `key`, then two frames.
+fn click(runtime: &mut Runtime<Crumble>, key: &str) {
+    let Some(bounds) = runtime
+        .accessibility_tree()
+        .nodes
+        .iter()
+        .find(|(_, node)| node.author_id() == Some(key))
+        .and_then(|(_, node)| node.bounds())
+    else {
+        panic!("nothing keyed {key} to click");
+    };
+    let (x, y) = (
+        ((bounds.x0 + bounds.x1) / 2.0) as f32,
+        ((bounds.y0 + bounds.y1) / 2.0) as f32,
+    );
+    runtime.pointer_down(x, y);
+    runtime.pointer_up(x, y);
+    runtime.frame(0.0);
+    runtime.frame(1.0 / 60.0);
+}
+
+fn has(runtime: &Runtime<Crumble>, key: &str) -> bool {
+    labels(runtime).iter().any(|(k, _)| k == key)
+}
+
+#[test]
+fn the_header_buttons_take_their_own_presses_on_the_calendar_page() {
+    let mut runtime = render("calendar-week");
+    click(&mut runtime, "nav-back");
+    assert!(has(&runtime, "page-home"), "Back opens Home");
+    click(&mut runtime, "nav-forward");
+    assert!(has(&runtime, "page-calendar"), "Forward returns");
+}
+
+/// What the `calendar-week` scene shows after `change` ran on its state.
+fn calendar_after(change: impl FnOnce(&mut Crumble)) -> Runtime<Crumble> {
+    let mut state = fixture::state(now());
+    let Some((_, apply)) = SCENES.iter().find(|(name, _)| *name == "calendar-week") else {
+        panic!("no calendar-week scene");
+    };
+    apply(&mut state);
+    change(&mut state);
+    draw(state)
+}
+
+fn title(runtime: &Runtime<Crumble>) -> Option<String> {
+    runtime
+        .accessibility_tree()
+        .nodes
+        .iter()
+        .find(|(_, node)| node.author_id() == Some("calendar-title"))
+        .map(|(_, node)| format!("{:?}", node.value()))
+}
+
+#[test]
+fn previous_and_next_move_the_period_and_today_comes_back_by_the_pinned_clock() {
+    let this_week = title(&calendar_after(|_| {}));
+    assert!(this_week.is_some());
+    let next = calendar_after(|s| s.calendar_step(true));
+    let previous = calendar_after(|s| s.calendar_step(false));
+    assert_ne!(title(&next), this_week);
+    assert_ne!(title(&previous), this_week);
+    assert_ne!(title(&next), title(&previous));
+    assert!(!has(&calendar_after(|_| {}), "calendar-today"));
+    assert!(has(&next, "calendar-today"));
+
+    let mut runtime = next;
+    click(&mut runtime, "calendar-today");
+    assert_eq!(title(&runtime), this_week, "Today goes to the pinned date");
+    assert!(!has(&runtime, "calendar-today"));
 }

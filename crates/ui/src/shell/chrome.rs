@@ -39,7 +39,7 @@ pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
 /// buttons do neither.
 fn header(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
     let k = kit(ui.dark);
-    let leading = row()
+    let mut leading = row()
         .h_full()
         .center_y()
         .pl(cx.chrome_insets().leading + HEADER_LEADING_GAP)
@@ -50,7 +50,6 @@ fn header(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
             "Back",
             "nav-back",
             s.shell.can_go_back(),
-            ui,
             |s: &mut Crumble| {
                 s.shell.go_back();
             },
@@ -61,24 +60,21 @@ fn header(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
             "Forward",
             "nav-forward",
             s.shell.can_go_forward(),
-            ui,
             |s: &mut Crumble| {
                 s.shell.go_forward();
             },
         ));
-    let bar = row()
+    let mut bar = row()
         .key("header")
         .w_full()
         .h(HEADER_HEIGHT)
         .center_y()
-        .window_drag()
-        .child(match s.shell.route {
-            Route::Calendar => leading.children(calendar::today_button(s, ui)),
-            _ => leading,
-        });
-    match s.shell.route {
-        // Previous, the title and Next sit centred on the window, whatever the sides hold.
-        Route::Calendar => bar.child(
+        .window_drag();
+    if s.shell.route == Route::Calendar {
+        leading = leading.children(calendar::today_button(s, cx, ui));
+        // Previous, the title and Next sit centred on the window, whatever the sides hold. The
+        // row is the bar's first child, so the leading buttons draw and take presses over it.
+        bar = bar.child(
             row()
                 .absolute(0.0, 0.0)
                 .w_full()
@@ -87,20 +83,19 @@ fn header(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
                 .justify_center()
                 .center_y()
                 .child(calendar::period_nav(s, ui)),
-        ),
-        _ => bar,
+        );
     }
+    bar.child(leading)
 }
 
-/// A back or forward arrow: dimmed to a fifth of the secondary ink while there is nowhere to
-/// go, and drawing the rail's fill under the pointer.
+/// A back or forward arrow, dimmed while there is nowhere to go. Dimmed or not it keeps its
+/// presses, so a click or a drag on it never moves or zooms the window.
 fn arrow(
     k: &rune_kit::Kit,
     glyph: &'static Icon,
     label: &'static str,
     key: &'static str,
     enabled: bool,
-    ui: &Surfaces,
     press: fn(&mut Crumble),
 ) -> El {
     let button = IconButton::new(glyph)
@@ -114,8 +109,7 @@ fn arrow(
     } else {
         button
     };
-    let _ = ui;
-    button.build(k).key(key)
+    button.build(k).key(key).no_window_drag()
 }
 
 /// The page, in a panel on the page color with rounded corners, a hairline edge and a small
