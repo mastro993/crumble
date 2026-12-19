@@ -119,7 +119,7 @@ fn events(today: NaiveDate) -> Vec<Event> {
             join: Some(meet("design-review")),
             participants: vec![
                 participant("Ada Lovelace", Response::Accepted, true, false),
-                participant("You", Response::Accepted, false, true),
+                participant("Margaret Hamilton", Response::Accepted, false, true),
                 participant("Grace Hopper", Response::Declined, false, false),
                 participant("Alan Turing", Response::Tentative, false, false),
                 participant("Edsger Dijkstra", Response::Pending, false, false),
