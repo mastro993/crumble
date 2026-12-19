@@ -78,7 +78,7 @@ impl Crumble {
             self.update_quick_note(&id, |note| note.memo = memo);
         }
         for id in saved_recordings {
-            self.transcribe_stopped(&id);
+            self.transcribe_stopped(&id, false);
         }
     }
 

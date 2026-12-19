@@ -18,10 +18,13 @@ use std::sync::atomic::AtomicBool;
 impl Crumble {
     /// Hands the Note `id`'s stored Recording to be transcribed, if Stop ended it: right after
     /// Stop, and once a length that failed to save is stored. Any other way a Recording stops
-    /// leaves it for the user to ask for (ADR 0010).
-    pub(crate) fn transcribe_stopped(&mut self, id: &NoteId) {
+    /// leaves it for the user to ask for (ADR 0010). `can_ask` is true only for Stop itself: a
+    /// save that lands later asks nobody, so its Note waits for the user to ask.
+    pub(crate) fn transcribe_stopped(&mut self, id: &NoteId, can_ask: bool) {
+        // The Recording is stored now, whether or not a job takes it.
+        self.transcription.untranscribed = None;
         if self.transcription.after_save.remove(id) {
-            self.transcribe(id.clone(), None, true);
+            self.transcribe(id.clone(), None, can_ask);
         }
     }
 

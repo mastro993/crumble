@@ -18,7 +18,7 @@ impl Crumble {
         };
         self.transcription.expect_after_stop(&ended);
         match self.stop_recording(tx.wall_time()) {
-            Some(id) => self.transcribe_stopped(&id),
+            Some(id) => self.transcribe_stopped(&id, true),
             // Not kept at all: nothing to transcribe later either.
             None if !self.note.has_unsaved_recording(&ended) => {
                 self.transcription.cancel(&ended);
