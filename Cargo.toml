@@ -20,9 +20,11 @@ chrono-tz = "0.10"
 diesel = { version = "2.3.14", default-features = false, features = ["sqlite", "32-column-tables"] }
 diesel_migrations = { version = "2.3.2", default-features = false, features = ["sqlite"] }
 dirs = "6.0"
-gpui-kit = "=0.8.0"
-# GPUI core for crates that hold entities but no components; the version gpui-kit pins.
-gpui = { package = "gpui-pre", version = "=0.3.9" }
+# Rune and rune-kit (ADR 0012). Every Rune crate takes the same git URL and rev, else Cargo builds
+# two copies. Move the rev only on purpose.
+rune = { git = "https://github.com/anomalyco/rune", rev = "2b8afc8b3c9e9a160ffa46920ec613a48fa97b7e" }
+rune-core = { git = "https://github.com/anomalyco/rune", rev = "2b8afc8b3c9e9a160ffa46920ec613a48fa97b7e" }
+rune-kit = { git = "https://github.com/anomalyco/rune", rev = "2b8afc8b3c9e9a160ffa46920ec613a48fa97b7e", default-features = false }
 crumble-audio = { path = "crates/audio" }
 crumble-calendar = { path = "crates/calendar" }
 crumble-db = { path = "crates/db" }
@@ -35,8 +37,6 @@ crumble-store = { path = "crates/store" }
 crumble-summarize = { path = "crates/summarize" }
 crumble-sync = { path = "crates/sync" }
 crumble-transcribe = { path = "crates/transcribe" }
-# Agent automation for `--features mcp` builds. The rev matches the `gpui-mcp` server it talks to.
-gpui-mcp = { git = "https://github.com/mastro993/gpui-mcp", rev = "ac1585046143b30dadfbcaff4ddf15b4aff42d71", default-features = false, features = ["gpui-pre"] }
 crumble-theme = { path = "crates/theme" }
 crumble-ui = { path = "crates/ui" }
 uuid = { version = "1.28", features = ["v7"] }
@@ -63,7 +63,7 @@ sonora-common-audio = "=0.2.0"
 # run on a background thread (ADRs 0007 and 0008).
 ureq = { version = "3.4", default-features = false, features = ["rustls", "json"] }
 serde_json = "1.0"
-# The shapes of remote Providers' API keys (ADR 0011); already in the build through gpui-kit.
+# The shapes of remote Providers' API keys (ADR 0011).
 regex = "1.13"
 serde = { version = "1.0", features = ["derive"] }
 # Local Models (ADR 0010): the sha256 a download is checked against, and the free space it needs.
@@ -96,8 +96,3 @@ opt-level = 2
 lto = "thin"
 codegen-units = 1
 strip = "debuginfo"
-
-# gpui-mcp needs GPUI's automation hooks, so every build links its patched copy of gpui-pre.
-# Cargo patches apply to the whole workspace; drop this once the hooks land upstream.
-[patch.crates-io]
-gpui-pre = { git = "https://github.com/mastro993/gpui-mcp", rev = "ac1585046143b30dadfbcaff4ddf15b4aff42d71" }

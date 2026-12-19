@@ -176,8 +176,8 @@ impl Notes {
     }
 
     /// An in-memory database, with Recordings in a fresh temporary folder deleted on drop, as
-    /// neither is kept.
-    fn in_memory() -> Self {
+    /// neither is kept: for fixtures and tests.
+    pub fn in_memory() -> Self {
         let connection = crumble_db::open(":memory:")
             .inspect_err(|error| eprintln!("Could not open an in-memory database: {error}"))
             .ok();

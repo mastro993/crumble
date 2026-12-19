@@ -1,55 +1,80 @@
 //! The Accounts and Calendars read from EventKit, kept current while the app runs.
 
+use anyhow::Result;
 use crumble_eventkit::{self as eventkit, Access, Account, Calendar, ChangeObserver};
-use gpui::{AppContext, Context, Task};
+use rune_core::{Latest, Tracked, Waker};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// What one [`CalendarSync::poll`] found.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Polled {
+    /// The access, the Accounts or the Calendars changed, so the window draws.
+    pub changed: bool,
+    /// EventKit reported a change, or an answer to the access prompt came: Events already read
+    /// may be stale even when the lists above are not.
+    pub eventkit_changed: bool,
+}
 
 /// What Crumble knows of the user's Accounts and Calendars.
 ///
-/// It reads them at startup only when access is already granted, so launching never prompts,
+/// Once attached it reads them only when access is already granted, so launching never prompts,
 /// and again whenever EventKit reports a change. A failed read is logged and the last data stays.
 pub struct CalendarSync {
     access: Access,
-    accounts: Vec<Account>,
-    calendars: Vec<Calendar>,
+    accounts: Tracked<Vec<Account>>,
+    calendars: Tracked<Vec<Calendar>>,
     /// Whether a read has finished since access was granted.
     loaded: bool,
-    /// Wakes the reload loop; EventKit calls back on threads of its own.
-    changed: async_channel::Sender<()>,
-    _observer: ChangeObserver,
-    _watch: Task<()>,
-    /// The read in flight; replacing it drops a stale one.
-    read: Task<()>,
+    /// Set from EventKit's threads, which call back in bursts; `poll` swaps it, so a burst is
+    /// one reload.
+    changed: Arc<AtomicBool>,
+    /// Wakes the window when EventKit calls back; `None` until attached.
+    waker: Option<Waker>,
+    observer: Option<ChangeObserver>,
+    /// The read in flight; a newer request drops a stale answer.
+    read: Latest<Result<(Vec<Account>, Vec<Calendar>)>>,
+}
+
+impl Default for CalendarSync {
+    /// No reader and no data, with access not yet asked.
+    fn default() -> Self {
+        Self {
+            access: Access::NotDetermined,
+            accounts: Tracked::default(),
+            calendars: Tracked::default(),
+            loaded: false,
+            changed: Arc::default(),
+            waker: None,
+            observer: None,
+            read: Latest::default(),
+        }
+    }
 }
 
 impl CalendarSync {
-    /// Starts watching EventKit and reads at once if access is already granted.
-    pub fn new(cx: &mut Context<Self>) -> Self {
-        let (changed, receiver) = async_channel::unbounded();
-        let notify = changed.clone();
-        let observer = eventkit::observe_changes(move || {
-            let _ = notify.try_send(());
-        });
-        let watch = cx.spawn(async move |this, cx| {
-            while receiver.recv().await.is_ok() {
-                // EventKit posts changes in bursts; one reload covers them all.
-                while receiver.try_recv().is_ok() {}
-                if this.update(cx, |sync, cx| sync.reload(cx)).is_err() {
-                    break;
-                }
-            }
-        });
-        let mut sync = Self {
-            access: Access::NotDetermined,
-            accounts: Vec::new(),
-            calendars: Vec::new(),
-            loaded: false,
-            changed,
-            _observer: observer,
-            _watch: watch,
-            read: Task::ready(()),
-        };
-        sync.reload(cx);
-        sync
+    /// Already-read data and no reader, for fixtures.
+    pub fn fixture(access: Access, accounts: Vec<Account>, calendars: Vec<Calendar>) -> Self {
+        Self {
+            access,
+            loaded: access == Access::Granted,
+            accounts: accounts.into(),
+            calendars: calendars.into(),
+            ..Self::default()
+        }
+    }
+
+    /// Starts watching EventKit and reads at once if access is already granted. `waker` runs
+    /// `poll` on the window when EventKit calls back or a read lands.
+    pub fn attach(&mut self, waker: Waker) {
+        self.read.set_waker(waker.clone());
+        let (flag, wake) = (self.changed.clone(), waker.clone());
+        self.observer = Some(eventkit::observe_changes(move || {
+            flag.store(true, Ordering::Release);
+            wake();
+        }));
+        self.waker = Some(waker);
+        self.reload();
     }
 
     /// The calendar access the user has given Crumble, as last read.
@@ -74,33 +99,79 @@ impl CalendarSync {
 
     /// Shows the macOS permission prompt, then reads again whatever the user chose.
     pub fn request_access(&self) {
-        let changed = self.changed.clone();
+        let (flag, waker) = (self.changed.clone(), self.waker.clone());
         eventkit::request_access(move |_| {
-            let _ = changed.try_send(());
+            flag.store(true, Ordering::Release);
+            if let Some(waker) = waker {
+                waker();
+            }
         });
     }
 
-    fn reload(&mut self, cx: &mut Context<Self>) {
-        self.access = eventkit::access();
-        cx.notify();
-        if self.access != Access::Granted {
-            return;
+    /// Follows an EventKit change and takes a landed read. Both flags are false at rest.
+    pub fn poll(&mut self) -> Polled {
+        let eventkit_changed = self.changed.swap(false, Ordering::Acquire);
+        let mut changed = eventkit_changed && self.reload();
+        match self.read.take() {
+            Some(Ok((accounts, calendars))) => {
+                Tracked::set(&mut self.accounts, accounts);
+                Tracked::set(&mut self.calendars, calendars);
+                self.loaded = true;
+                changed = true;
+            }
+            Some(Err(error)) => eprintln!("Could not read calendars: {error}"),
+            None => {}
         }
-        // Apple advises reading off the main thread.
-        let read = cx.background_spawn(async {
-            anyhow::Ok((eventkit::accounts()?, eventkit::calendars()?))
-        });
-        self.read = cx.spawn(async move |this, cx| {
-            let result = read.await;
-            let _ = this.update(cx, |sync, cx| match result {
-                Ok((accounts, calendars)) => {
-                    sync.accounts = accounts;
-                    sync.calendars = calendars;
-                    sync.loaded = true;
-                    cx.notify();
-                }
-                Err(error) => eprintln!("Could not read calendars: {error}"),
-            });
-        });
+        Polled {
+            changed,
+            eventkit_changed,
+        }
+    }
+
+    /// Reads the access again and, when granted, the Accounts and Calendars off the main thread.
+    /// Returns whether the access changed.
+    fn reload(&mut self) -> bool {
+        let before = self.access;
+        self.access = eventkit::access();
+        if self.access == Access::Granted {
+            // Apple advises reading off the main thread.
+            self.read
+                .request((), |()| Ok((eventkit::accounts()?, eventkit::calendars()?)));
+        }
+        before != self.access
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_fixture_holds_its_data_and_polls_quietly() {
+        let mut sync = CalendarSync::fixture(Access::Granted, Vec::new(), Vec::new());
+        assert_eq!(sync.access(), Access::Granted);
+        assert!(sync.loaded());
+        assert_eq!(sync.poll(), Polled::default());
+    }
+
+    #[test]
+    fn an_eventkit_change_is_reported_even_when_the_lists_wait_for_their_read() {
+        let mut sync = CalendarSync::default();
+        sync.changed.store(true, Ordering::Release);
+        assert!(sync.poll().eventkit_changed);
+        assert!(!sync.poll().eventkit_changed, "the flag is taken once");
+    }
+
+    #[test]
+    fn without_access_nothing_is_loaded() {
+        let sync = CalendarSync::fixture(Access::Denied, Vec::new(), Vec::new());
+        assert!(!sync.loaded());
+    }
+
+    #[test]
+    fn an_unattached_sync_has_no_access_asked_yet() {
+        let mut sync = CalendarSync::default();
+        assert_eq!(sync.access(), Access::NotDetermined);
+        assert_eq!(sync.poll(), Polled::default());
     }
 }
