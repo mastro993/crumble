@@ -29,13 +29,13 @@ impl Crumble {
     }
 
     /// Saves the shown Note before the app quits or the window closes.
-    pub fn save_before_quit(&mut self, tx: &mut Tx) {
+    pub(crate) fn save_before_quit(&mut self, tx: &mut Tx) {
         self.save_note(tx.wall_time().into());
     }
 
     /// `App::on_close_request`: saves the shown Note and lets the window close, unless a title
     /// or Memo still fails to save, which it asks about first. Quitting does not ask.
-    pub fn request_close(&mut self, tx: &mut Tx) -> CloseResponse {
+    pub(crate) fn request_close(&mut self, tx: &mut Tx) -> CloseResponse {
         self.save_before_quit(tx);
         if self.note.has_unsaved() {
             self.shell.dialog = Some(OpenDialog::CloseWithoutSaving);

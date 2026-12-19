@@ -1,5 +1,6 @@
 //! The Note detail view on fixture state: what typing saves and when, and what closing asks.
 
+use super::subject::Subject;
 use super::view::{FAILED_KEY, MEMO_KEY, TITLE_KEY};
 use crate::{Crumble, SIZE, fixture};
 use chrono::{DateTime, Local, TimeZone};
@@ -271,4 +272,25 @@ fn a_delete_of_another_note_that_fails_says_so_in_a_toast() {
         "Couldn't delete the note shows in a toast"
     );
     assert!(!has(&runtime, FAILED_KEY), "and not under the card");
+}
+
+#[test]
+fn a_failed_read_holds_back_only_the_row_it_failed_on() {
+    let mut state = fixture::state(now());
+    let at: DateTime<chrono::Utc> = now().into();
+    let standup = event(&state, "standup");
+    let review = event(&state, "review");
+    // As if reading the Standup's Note had just failed: nothing shows, this minute.
+    state.open_event(standup.clone());
+    state.note.subject = None;
+    state.note.read_failed = Some((at.timestamp() / 60, Subject::Event(standup)));
+    assert!(
+        !state.sync_note(at),
+        "the failed row waits for a later minute"
+    );
+    assert!(state.note.subject.is_none());
+
+    state.open_event(review);
+    assert!(state.sync_note(at), "another row is not held back");
+    assert!(state.note.subject.is_some());
 }

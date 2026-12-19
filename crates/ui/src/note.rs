@@ -43,8 +43,9 @@ pub(crate) struct NotePage {
     save_failed: bool,
     /// The tab the user picked, kept across Notes; `None` shows the first.
     tab: Option<NoteTab>,
-    /// The minute a read of the Event's Note failed in, so it is tried again in a later one.
-    read_failed: Option<i64>,
+    /// The minute a read of this Event's Note failed in, so it is tried again in a later one;
+    /// another row is not held back by it.
+    read_failed: Option<(i64, Subject)>,
 }
 
 impl NotePage {

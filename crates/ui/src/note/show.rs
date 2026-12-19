@@ -47,7 +47,10 @@ impl Crumble {
         }
         // A failed read waits for a later minute, so it is not tried again on every frame.
         let minute = now.timestamp() / 60;
-        if subject.is_some() && self.note.read_failed == Some(minute) {
+        if let (Some(subject), Some((failed_in, failed))) = (&subject, &self.note.read_failed)
+            && *failed_in == minute
+            && failed.same(subject)
+        {
             return false;
         }
         self.save_note(now);
@@ -60,8 +63,7 @@ impl Crumble {
                 Err(error) => {
                     eprintln!("Could not read the Event's Note: {error}");
                     // Shows nothing rather than "No note yet", and reads again in a later minute.
-                    self.note.read_failed = Some(minute);
-                    self.note.subject = None;
+                    self.note.read_failed = self.note.subject.take().map(|failed| (minute, failed));
                     self.show_note(None);
                     return true;
                 }
