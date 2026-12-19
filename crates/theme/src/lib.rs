@@ -169,6 +169,15 @@ fn build(surfaces: &Surfaces) -> Kit {
     c.border_weak = surfaces.edge;
     c.hover = surfaces.fill.alpha(0.5);
     c.pressed = surfaces.fill.alpha(0.7);
+    // Cards, popovers and menus float a step above whatever they open over: white in light
+    // mode, and the fill in dark mode, where the card color sits below the sidebar's.
+    let float = if surfaces.dark {
+        surfaces.fill
+    } else {
+        surfaces.card
+    };
+    c.surface_raised = float;
+    c.surface_float = float;
     kit
 }
 
@@ -242,6 +251,12 @@ mod tests {
             assert_eq!(kit.c.page, s.page);
             assert_eq!(kit.c.text_base, s.ink);
             assert!(std::ptr::eq(kit, super::kit(dark)), "built once per mode");
+            let float = if dark { s.fill } else { s.card };
+            assert_eq!(
+                kit.c.surface_raised, float,
+                "cards and popovers on our palette"
+            );
+            assert_eq!(kit.c.surface_float, float, "menus on our palette");
         }
     }
 }
