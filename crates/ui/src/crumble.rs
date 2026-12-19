@@ -2,6 +2,7 @@
 //! area, each with one owner.
 
 use crate::calendar::CalendarPage;
+use crate::calendars_popover::CalendarsPopover;
 use crate::settings::SettingsPage;
 use crate::shell::Shell;
 use crumble_eventkit::Access;
@@ -19,6 +20,7 @@ pub struct Crumble {
     pub(crate) shell: Shell,
     pub(crate) calendar: CalendarPage,
     pub(crate) settings: SettingsPage,
+    pub(crate) popover: CalendarsPopover,
     /// Whether [`Crumble::attach_live`] ran.
     attached: bool,
 }
@@ -32,6 +34,7 @@ impl Crumble {
             shell: Shell::default(),
             calendar: CalendarPage::new(),
             settings: SettingsPage::default(),
+            popover: CalendarsPopover::default(),
             attached: false,
         }
     }
@@ -52,8 +55,10 @@ impl Crumble {
         let handle = app.clone();
         let waker: rune::Waker = Arc::new(move || handle.wake());
         self.calendars.attach(waker.clone());
-        self.calendar.events.attach(waker);
+        self.calendar.events.attach(waker.clone());
+        self.settings.attach(waker);
         self.refresh_events(false);
+        self.refresh_notifications();
     }
 
     /// Opens the page before this one in the history, if any.
@@ -88,7 +93,8 @@ impl Crumble {
         }
         let cleared = reread(polled).is_some_and(|force| self.refresh_events(force));
         let landed = self.calendar.events.poll();
-        polled.changed || cleared || landed
+        let notified = self.settings.poll();
+        polled.changed || cleared || landed || notified
     }
 }
 

@@ -36,7 +36,16 @@ pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
                 .child(rail::view(s, ui))
                 .child(panel(s, cx, ui, &mut layer)),
         );
-    rune_kit::root(window, layer)
+    crate::calendars_popover::overlay(s, ui, &mut layer);
+    // Notifications can be turned on in System Settings while Crumble waits, so each time the
+    // window becomes active Settings reads the permission again.
+    rune_kit::root(window, layer).on_window_focus(
+        |s: &mut Crumble, active: bool, _: &mut rune::Tx| {
+            if active {
+                s.refresh_notifications();
+            }
+        },
+    )
 }
 
 /// The 42 pt header. Empty space in it moves the window and zooms it on a double click; its

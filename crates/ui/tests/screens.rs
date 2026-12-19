@@ -7,6 +7,8 @@ use rune::{App, Env, Runtime};
 use std::time::SystemTime;
 
 // The crate root of a test file looks for modules beside it, so each area names its folder.
+#[path = "screens/calendars_popover.rs"]
+mod calendars_popover;
 #[path = "screens/settings.rs"]
 mod settings;
 
@@ -68,6 +70,12 @@ fn every_scene_is_listed_once() {
             "settings-general",
             "settings-calendars",
             "settings-collapsed-sidebar",
+            "calendars-popover",
+            "calendars-popover-menu",
+            "calendars-popover-connect",
+            "calendars-popover-denied",
+            "calendars-popover-empty",
+            "calendars-popover-disabled",
             "settings-recording",
         ]
     );

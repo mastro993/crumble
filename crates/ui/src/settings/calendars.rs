@@ -86,7 +86,7 @@ fn group(s: &Crumble, k: &Kit, ui: &Surfaces, account: &Account) -> El {
         let lens_id = id.clone();
         let change_id = id.clone();
         let field = TextInput::new(edit)
-            .placeholder(&account.name)
+            .placeholder(account_label(account))
             .label("Alias")
             .width(Some(FIELD_WIDTH))
             .on_edit(move |s: &mut Crumble| s.settings.alias_edit(&lens_id))

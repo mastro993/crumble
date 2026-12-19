@@ -9,9 +9,12 @@ mod section;
 
 use crate::crumble::Crumble;
 use crumble_notify::Status;
+use crumble_store::account_label;
 use rune::TextEdit;
+use rune::Waker;
 use rune_kit::SelectState;
 use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 
 pub(crate) use page::view;
 pub(crate) use section::SettingsSection;
@@ -27,9 +30,30 @@ pub(crate) struct SettingsPage {
     aliases: HashMap<String, TextEdit>,
     /// What macOS says about notifications, once read. `None` until the first answer.
     pub(crate) notifications: Option<Status>,
+    /// Where the answer of a read lands, from the thread macOS answers on, until `poll`.
+    inbox: Arc<Mutex<Option<Status>>>,
+    /// Wakes the window when an answer lands. `None` until [`Crumble::attach_live`].
+    waker: Option<Waker>,
 }
 
 impl SettingsPage {
+    /// Lets the window wake when macOS answers a read of the notification permission.
+    pub(crate) fn attach(&mut self, waker: Waker) {
+        self.waker = Some(waker);
+    }
+
+    /// Takes the answer of a read that landed. True when it changed what shows.
+    pub(crate) fn poll(&mut self) -> bool {
+        let landed = self.inbox.lock().ok().and_then(|mut inbox| inbox.take());
+        match landed {
+            Some(status) if self.notifications != Some(status) => {
+                self.notifications = Some(status);
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// The Alias field of `account`, made empty when new.
     pub(crate) fn alias_edit(&mut self, account: &str) -> &mut TextEdit {
         self.aliases.entry(account.to_owned()).or_default()
@@ -42,6 +66,21 @@ impl SettingsPage {
 }
 
 impl Crumble {
+    /// Reads what macOS says about Crumble's notifications. Does nothing before
+    /// [`Crumble::attach_live`], so headless runs never ask the Mac.
+    pub(crate) fn refresh_notifications(&self) {
+        let Some(waker) = self.settings.waker.clone() else {
+            return;
+        };
+        let inbox = Arc::clone(&self.settings.inbox);
+        crumble_notify::authorization(move |status| {
+            if let Ok(mut inbox) = inbox.lock() {
+                *inbox = Some(status);
+            }
+            waker();
+        });
+    }
+
     /// Shows `section` beside the sidebar. Not recorded for Back.
     pub(crate) fn pick_settings_section(&mut self, section: SettingsSection) {
         self.settings.section = section;
@@ -71,7 +110,7 @@ impl Crumble {
             .accounts()
             .iter()
             .find(|a| a.id == account)
-            .map(|a| a.name.clone())
+            .map(|a| account_label(a).to_owned())
         else {
             return;
         };
