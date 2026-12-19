@@ -12,7 +12,6 @@ pub(crate) enum Engines {
     /// Apple's models, Local Models and remote Providers: the live app.
     Mac,
     /// Fixtures: every job fails at once, and Apple's Model can run.
-    #[cfg_attr(test, allow(dead_code))]
     Silent,
     /// A test's script.
     #[cfg(test)]
@@ -56,3 +55,27 @@ impl Engines {
 pub(crate) mod harness;
 #[cfg(test)]
 pub(crate) mod script;
+
+#[cfg(test)]
+mod tests {
+    use super::Engines;
+    use crate::transcription::Failure;
+    use crumble_summarize::Availability;
+    use std::path::Path;
+
+    /// What fixtures run on answers for the Mac without asking it, and fails a Transcript before
+    /// it reaches Swift, a worker or the network.
+    #[test]
+    fn silent_engines_answer_for_the_mac_without_asking_it() {
+        let silent = Engines::Silent;
+        assert_eq!(silent.locale(), "en_US");
+        assert_eq!(silent.apple_availability(), Availability::Available);
+        let made = silent.transcribe(
+            &crumble_transcribe::Apple,
+            Path::new("/no/such/recording"),
+            "en_US",
+            &mut |_| {},
+        );
+        assert!(matches!(made.result, Err(Failure::Transcribe { .. })));
+    }
+}
