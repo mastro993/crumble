@@ -130,7 +130,7 @@ pub const SCENES: &[Scene] = &[
     ("local-models-delete", crate::local_models::deleting),
     ("settings-recording", |s| {
         settings(s, SettingsSection::Recording);
-        s.settings.notifications = Some(Status::Denied);
+        s.suggestions.status = Status::Denied;
     }),
     // Settings › Transcription, Summary, Intelligence: the Provider and Model selects.
     ("settings-transcription", |s| {

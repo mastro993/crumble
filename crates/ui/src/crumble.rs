@@ -125,11 +125,9 @@ impl Crumble {
         self.calendars.attach(waker.clone());
         self.calendar.events.attach(waker.clone());
         self.agenda.events.attach(waker.clone());
-        self.settings.attach(waker.clone());
         self.suggestions.attach(waker);
         self.refresh_events(false);
         self.read_notification_status();
-        self.refresh_notifications();
         // The first poll starts the minute check, and reads today's Events.
         app.wake();
     }
@@ -194,7 +192,6 @@ impl Crumble {
         let toast = self.shell.expire_toast(now.into());
         let suggestions = self.poll_suggestions(now, polled, tx);
         let untranscribed = self.poll_transcription();
-        let notified = self.settings.poll();
         let shown = self.poll_settings_shown();
         let apple = self.poll_apple(tx.clock());
         let paused = self.poll_key_pause(tx.clock());
@@ -208,7 +205,6 @@ impl Crumble {
             || toast
             || suggestions
             || untranscribed
-            || notified
             || shown
             || apple
             || paused

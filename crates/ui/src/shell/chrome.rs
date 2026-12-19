@@ -58,7 +58,6 @@ pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
     root(window, layer).on_window_focus(|s: &mut Crumble, focused: bool, _: &mut rune::Tx| {
         if focused {
             s.read_notification_status();
-            s.refresh_notifications();
         }
     })
 }

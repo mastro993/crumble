@@ -43,7 +43,7 @@ pub fn state(now: DateTime<Local>) -> Crumble {
         .store
         .set_account_color("home", AccountColor::PALETTE[2]);
     crumble.sync_alias_fields();
-    crumble.settings.notifications = Some(Status::Allowed);
+    crumble.suggestions.status = Status::Allowed;
     ai(&mut crumble);
     crumble.calendar.focused = today;
     crumble.calendar.events = CalendarEvents::fixture(events(today));

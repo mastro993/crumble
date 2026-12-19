@@ -30,7 +30,7 @@ pub(super) fn view(s: &Crumble, k: &Kit, ui: &Surfaces) -> Vec<El> {
         "Suggest recording when a meeting starts",
         switch,
     )];
-    if on && s.settings.notifications == Some(Status::Denied) {
+    if on && s.suggestions.status == Status::Denied {
         rows.push(
             rune::row()
                 .key("settings-notifications-off")

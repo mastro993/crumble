@@ -39,8 +39,9 @@ pub(crate) struct Suggestions {
     attached: bool,
     /// The keys of the Events suggested in this run.
     suggested: HashSet<String>,
-    /// Whether notifications show, as last read; Settings explains a denial.
-    status: Status,
+    /// Whether notifications show, as macOS last said; Settings › Recording explains a denial.
+    /// Read at launch, after each post, and when the window comes back from System Settings.
+    pub(crate) status: Status,
     /// A click that came before today's Events were read, as when it launched Crumble, and the
     /// minute it came in; it is handled once they are, and given up on at the next minute.
     pending: Option<(Response, i64)>,
@@ -87,12 +88,6 @@ impl Suggestions {
     pub(crate) fn attach(&mut self, waker: rune::Waker) {
         self.attached = true;
         self.today.attach(waker);
-    }
-
-    /// Whether macOS shows Crumble's notifications, as last read.
-    #[allow(dead_code)] // Settings explains a denial from it (rune-migration-7).
-    pub(crate) fn status(&self) -> Status {
-        self.status
     }
 }
 
