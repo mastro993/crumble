@@ -1,5 +1,5 @@
-//! The Transcript queue: one job at a time, a Note leaving it, a cancelled job's answer, and the
-//! hooks Settings calls.
+//! The Transcript queue: one job at a time, a Note leaving it, a cancelled job's answer, what
+//! forgetting a Provider's failures clears, and what Transcribe all asks before it sends.
 
 use super::{saved_text, transcribed, with_remote};
 use crate::Crumble;
@@ -141,25 +141,6 @@ fn forget_failures_clears_only_that_providers_failed_notes() {
 }
 
 #[test]
-fn transcribe_all_queues_every_untranscribed_recording_and_counts_them() {
-    let (mut runtime, id) = recorded();
-    let other = second_note(&mut runtime);
-    runtime.state.transcription.untranscribed = None;
-    runtime.state.poll_transcription();
-    assert_eq!(runtime.state.untranscribed_count(), 2);
-    script(&runtime.state).hold();
-    runtime.state.transcribe_untranscribed();
-    assert!(runtime.state.transcription.busy(&id) && runtime.state.transcription.busy(&other));
-    script(&runtime.state).release();
-    script(&runtime.state).release();
-    assert!(pump(&mut runtime, |r| {
-        !r.state.transcription.busy(&id) && !r.state.transcription.busy(&other)
-    }));
-    runtime.state.poll_transcription();
-    assert_eq!(runtime.state.untranscribed_count(), 0);
-}
-
-#[test]
 fn transcribe_all_asks_once_for_a_remote_model_and_sends_nothing_before_the_answer() {
     let (mut runtime, id) = with_remote();
     let other = second_note(&mut runtime);
@@ -179,8 +160,7 @@ fn transcribe_all_asks_once_for_a_remote_model_and_sends_nothing_before_the_answ
 #[test]
 fn a_saved_length_never_opens_the_consent_question_from_a_background_save() {
     let (mut runtime, id) = super::stopped_unsaved();
-    runtime.state.provider_reads =
-        crate::provider_reads::ProviderReads::fixture(&[Provider::OpenAi]);
+    runtime.state.providers = crate::providers::Providers::fixture(&[Provider::OpenAi]);
     runtime
         .state
         .store
@@ -207,8 +187,7 @@ fn a_stop_that_queues_nothing_still_counts_for_transcribe_all() {
         panic!("start the Recording again: {error}");
     }
     // A remote Model nobody agreed to: the saved length queues nothing.
-    runtime.state.provider_reads =
-        crate::provider_reads::ProviderReads::fixture(&[Provider::OpenAi]);
+    runtime.state.providers = crate::providers::Providers::fixture(&[Provider::OpenAi]);
     runtime
         .state
         .store

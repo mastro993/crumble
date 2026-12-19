@@ -2,7 +2,7 @@
 //! took, or the Summary rendered as Markdown and who made it.
 
 use crate::crumble::Crumble;
-use crate::provider_reads::SettingsTarget;
+use crate::settings::SettingsSection;
 use crate::transcription::view::{action, line, percent, status_text};
 use crumble_notes::Note;
 use crumble_remote::Provider;
@@ -71,7 +71,7 @@ pub(crate) fn tab(s: &Crumble, ui: &Surfaces, note: &Note) -> El {
                 ui,
                 "No Summary Model picked. Choose one in Settings.".to_owned(),
                 action("Open Settings", SETTINGS_KEY, k, |s: &mut Crumble| {
-                    s.open_settings(SettingsTarget::Summary)
+                    s.open_settings(SettingsSection::Summary)
                 }),
             ),
         }),

@@ -3,10 +3,13 @@
 
 use crate::agenda::AgendaPage;
 use crate::calendar::CalendarPage;
+use crate::calendars_popover::CalendarsPopover;
 use crate::engines::Engines;
+use crate::local_models::LocalModels;
 use crate::note::NotePage;
-use crate::provider_reads::ProviderReads;
+use crate::providers::Providers;
 use crate::recording::Recording;
+use crate::settings::SettingsPage;
 use crate::shell::Shell;
 use crate::suggestions::Suggestions;
 use crate::summarization::Summarization;
@@ -42,8 +45,12 @@ pub struct Crumble {
     pub(crate) summarization: Summarization,
     /// What runs the jobs: the Mac, or in a test a script.
     pub(crate) engines: Engines,
-    /// What the jobs read of Providers, keys, Apple's Models and the Local Models.
-    pub(crate) provider_reads: ProviderReads,
+    pub(crate) settings: SettingsPage,
+    pub(crate) popover: CalendarsPopover,
+    /// Remote Providers' keys and Models, and the dialog that sets one up.
+    pub(crate) providers: Providers,
+    /// Local Models: Handy's list, the downloaded ones and the downloads running.
+    pub(crate) local_models: LocalModels,
     /// The handle jobs and macOS's answers report through, set by [`Crumble::connect`].
     pub(crate) app: Option<AppHandle<Crumble>>,
     /// Whether [`Crumble::attach_live`] ran.
@@ -66,7 +73,10 @@ impl Crumble {
             transcription: Transcription::default(),
             summarization: Summarization::default(),
             engines: Engines::default(),
-            provider_reads: ProviderReads::fixture(&[]),
+            settings: SettingsPage::default(),
+            popover: CalendarsPopover::default(),
+            providers: Providers::fixture(&[]),
+            local_models: LocalModels::default(),
             app: None,
             attached: false,
         }
@@ -79,13 +89,15 @@ impl Crumble {
         live.recording = Recording::live();
         live.suggestions = Suggestions::live();
         live.engines = Engines::Mac;
-        live.provider_reads = ProviderReads::live();
+        live.providers = Providers::live();
+        live.local_models = LocalModels::open();
         live
     }
 
-    /// Lets jobs and macOS's answers report through `app`, as the microphone's does. Done by
-    /// [`Crumble::attach_live`] too; tests call it alone, as it reads nothing from the Mac.
-    pub(crate) fn connect(&mut self, app: &AppHandle<Crumble>) {
+    /// Lets jobs and macOS's answers report through `app`, as downloads, key checks, listings
+    /// and the microphone's answer do. Done by [`Crumble::attach_live`] too; tests and fixtures
+    /// call it alone, as it reads nothing from the Mac.
+    pub fn connect(&mut self, app: &AppHandle<Crumble>) {
         self.app = Some(app.clone());
     }
 
@@ -104,9 +116,9 @@ impl Crumble {
         {
             eprintln!("Could not recover the Recordings left unfinished: {error:#}");
         }
-        // What the jobs read, then the Summaries older Transcripts lack, for a Summary Model
-        // that keeps them on this Mac.
-        self.provider_reads.read(self.engines.apple_availability());
+        // Whether Apple's Model can run, which Settings and the jobs read, then the Summaries
+        // older Transcripts lack, for a Summary Model that keeps them on this Mac.
+        self.read_apple();
         self.summarize_unsummarized();
         let handle = app.clone();
         let waker: rune::Waker = Arc::new(move || handle.wake());
@@ -143,8 +155,8 @@ impl Crumble {
             .calendars()
             .iter()
             .find(|c| c.id == calendar_id)?;
-        let (dark, light) = self.store.account_color(&calendar.account_id).tones();
-        Some(Color::srgb(if ui.dark { dark } else { light }))
+        let color = self.store.account_color(&calendar.account_id);
+        Some(crate::account_color::tint(color, ui.dark))
     }
 
     /// Reads the Events of the dates on screen in the shown Calendars, unless they are already
@@ -167,6 +179,10 @@ impl Crumble {
         if polled.eventkit_changed {
             self.agenda.events.mark_stale();
         }
+        if polled.changed {
+            self.sync_alias_fields();
+            self.prune_popover();
+        }
         let cleared = reread(polled).is_some_and(|force| self.refresh_events(force));
         let landed = self.calendar.events.poll();
         let agenda = self.poll_agenda(now, tx);
@@ -176,6 +192,9 @@ impl Crumble {
         let toast = self.shell.expire_toast(now.into());
         let suggestions = self.poll_suggestions(now, polled, tx);
         let untranscribed = self.poll_transcription();
+        let shown = self.poll_settings_shown();
+        let apple = self.poll_apple(tx.clock());
+        let paused = self.poll_key_pause(tx.clock());
         polled.changed
             || cleared
             || landed
@@ -186,6 +205,9 @@ impl Crumble {
             || toast
             || suggestions
             || untranscribed
+            || shown
+            || apple
+            || paused
     }
 }
 

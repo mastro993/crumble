@@ -9,6 +9,7 @@ use crate::icons;
 use crate::note;
 use crate::recording::controls;
 use crate::route::Route;
+use crate::settings;
 use crate::transcription;
 use crumble_theme::{
     HEADER_HEIGHT, PANEL_INSET, SURFACE_RADIUS, Surfaces, kit, panel_shadow, surfaces,
@@ -26,7 +27,8 @@ const HEADER_GAP: f32 = 2.0;
 /// `AppSpec::view`: the header across the top, then the rail and the panel under it.
 pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
     let ui = surfaces(cx.system_dark());
-    // The Event card, menus, dialogs, boxes and toasts mount here, above the window.
+    // The Event card, menus, selects, popovers, dialogs, boxes and toasts mount here, above the
+    // window.
     let mut layer = Vec::new();
     let window = col()
         .key("shell")
@@ -48,6 +50,9 @@ pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
     agenda::menu::overlays(s, ui, &mut layer);
     note::overlays(s, ui, &mut layer);
     transcription::ask::overlays(s, ui, &mut layer);
+    crate::calendars_popover::overlay(s, ui, &mut layer);
+    crate::providers::dialog::overlay(s, ui, &mut layer);
+    crate::local_models::overlay(s, ui, &mut layer);
     toast::overlay(s, cx, ui, &mut layer);
     // Coming back from System Settings shows what changed there.
     root(window, layer).on_window_focus(|s: &mut Crumble, focused: bool, _: &mut rune::Tx| {
@@ -167,6 +172,7 @@ fn panel(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces, layer: &mut Vec<El>) 
     let page = match &s.shell.route {
         Route::Calendar => calendar::page(s, cx, ui),
         Route::Agenda => agenda::page(s, cx, ui, layer),
+        Route::Settings => settings::view(s, cx, ui, layer),
         route => title_only(route, ui),
     };
     let mut panel = el()

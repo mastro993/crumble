@@ -3,21 +3,17 @@
 
 use super::Notifier;
 use crate::recording::controls::{RECORD_KEY, STOP_KEY};
+use crate::route::Route;
+use crate::settings::SettingsSection;
+use crate::test_support::now;
 use crate::{Crumble, SIZE, fixture};
-use chrono::{DateTime, Duration, Local, TimeZone};
+use chrono::Duration;
 use crumble_calendar::suggestions::key;
 use crumble_eventkit::{Event, Join, When};
 use crumble_notify::{Action, Response, Status};
 use crumble_sync::CalendarEvents;
 use rune::{AppHandle, Env, Runtime};
 use std::time::SystemTime;
-
-fn now() -> DateTime<Local> {
-    match Local.with_ymd_and_hms(2026, 1, 14, 11, 7, 0).single() {
-        Some(now) => now,
-        None => panic!("11:07 is not one local time"),
-    }
-}
 
 /// The fixture's Event `id` moved to start `minutes` ago, with a join link so it is suggested.
 fn started(state: &Crumble, id: &str, minutes: i64) -> Event {
@@ -144,7 +140,7 @@ fn a_denial_posts_nothing_and_the_event_still_counts_as_suggested() {
     assert!(posted(&runtime).is_empty());
     assert!(runtime.state.suggestions.suggested.contains(&key(&review)));
     assert_eq!(
-        runtime.state.suggestions.status(),
+        runtime.state.suggestions.status,
         Status::Denied,
         "Settings explains it"
     );
@@ -172,13 +168,26 @@ fn the_event_being_recorded_is_not_suggested() {
 }
 
 #[test]
-fn coming_back_to_the_window_reads_the_notification_status_again() {
-    let state = fixture::state(now());
+fn coming_back_to_the_window_reads_the_notification_status_and_settings_shows_it() {
+    let mut state = fixture::state(now());
+    state.shell.navigate(Route::Settings);
+    state.settings.section = SettingsSection::Recording;
     let (mut runtime, _) = start(state, Vec::new(), Status::Allowed);
+    assert!(!has(&runtime, "settings-notifications-off"));
+    // Turned off in System Settings, then back to Crumble.
     runtime.state.suggestions.notifier = Notifier::Silent(Status::Denied);
     runtime.state.read_notification_status();
     runtime.frame(1.0 / 60.0);
-    assert_eq!(runtime.state.suggestions.status(), Status::Denied);
+    assert_eq!(runtime.state.suggestions.status, Status::Denied);
+    assert!(
+        has(&runtime, "settings-notifications-off"),
+        "Settings › Recording explains the denial"
+    );
+    // And on again.
+    runtime.state.suggestions.notifier = Notifier::Silent(Status::Allowed);
+    runtime.state.read_notification_status();
+    runtime.frame(1.0 / 60.0);
+    assert!(!has(&runtime, "settings-notifications-off"));
 }
 
 #[test]

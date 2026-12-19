@@ -121,8 +121,8 @@ impl Surfaces {
         self.muted.alpha(self.muted.a * 0.76)
     }
 
-    /// A second-level column such as the Agenda list: the shell color over the page at 35%, so
-    /// the column sits between them, nearer the page.
+    /// A second-level column, such as the Agenda list and the Settings sidebar: the shell color
+    /// over the page at 35%, so the column sits between them, nearer the page.
     pub fn column(&self) -> Color {
         self.page.mix(self.shell, COLUMN_SHELL_SHARE)
     }

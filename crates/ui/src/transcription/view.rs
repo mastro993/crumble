@@ -3,8 +3,8 @@
 
 use super::{Failure, Stage};
 use crate::crumble::Crumble;
-use crate::provider_reads::SettingsTarget;
 use crate::recording::clock::clock;
+use crate::settings::SettingsSection;
 use crumble_notes::{Note, Track};
 use crumble_remote::{Job, Provider};
 use crumble_theme::{Surfaces, kit};
@@ -146,7 +146,7 @@ fn offer(s: &Crumble, k: &Kit, ui: &Surfaces, note: &Note) -> El {
                     s.local_model_name()
                 ),
                 LOCAL_MODELS_KEY,
-                SettingsTarget::LocalModels,
+                SettingsSection::LocalModels,
             )
         } else {
             (
@@ -155,7 +155,7 @@ fn offer(s: &Crumble, k: &Kit, ui: &Surfaces, note: &Note) -> El {
                     provider.name()
                 ),
                 SETTINGS_KEY,
-                SettingsTarget::Providers,
+                SettingsSection::Providers,
             )
         };
         return line(

@@ -37,6 +37,8 @@ pub(crate) enum OpenDialog {
     Consent(ConsentAsk),
     /// Asks before a new Transcript replaces a Note's.
     TranscribeAgain(ReplaceAsk),
+    /// Asks before deleting the downloaded Local Model with this slug.
+    DeleteLocalModel(String),
 }
 
 /// Which page shows, where Back and Forward lead, the sidebar the pages with one share, and the
@@ -44,7 +46,8 @@ pub(crate) enum OpenDialog {
 pub(crate) struct Shell {
     pub(crate) route: Route,
     history: History,
-    /// Width and openness of the sidebar column, shared by the Agenda list and Settings.
+    /// Width and openness of the sidebar column, shared by the Agenda list and Settings. Only
+    /// the Agenda page's toggle opens and closes it.
     pub(crate) sidebar: PaneState,
     /// Whether the sidebar's grip is held, for its highlight.
     pub(crate) sidebar_held: bool,
@@ -73,6 +76,12 @@ impl Shell {
         self.route == Route::Agenda
     }
 
+    /// Whether the page on screen shows the sidebar column open: Settings always does, whatever
+    /// the Agenda list's toggle left; the Agenda page while it is open.
+    pub(crate) fn sidebar_shown(&self) -> bool {
+        self.route == Route::Settings || self.sidebar.is_open()
+    }
+
     /// Shows or hides the sidebar; does nothing on a page without a toggle.
     pub(crate) fn toggle_sidebar(&mut self) {
         if self.has_sidebar() {
@@ -89,18 +98,21 @@ impl Shell {
     pub(crate) fn navigate(&mut self, route: Route) {
         if self.route != route {
             self.history.push(std::mem::replace(&mut self.route, route));
+            self.dialog = None;
         }
     }
 
     pub(crate) fn go_back(&mut self) {
         if let Some(route) = self.history.back(self.route.clone()) {
             self.route = route;
+            self.dialog = None;
         }
     }
 
     pub(crate) fn go_forward(&mut self) {
         if let Some(route) = self.history.forward(self.route.clone()) {
             self.route = route;
+            self.dialog = None;
         }
     }
 

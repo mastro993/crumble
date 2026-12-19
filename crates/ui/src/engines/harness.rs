@@ -1,22 +1,16 @@
-//! A window on fixture state with scripted jobs, for the tests of Transcripts and Summaries.
-//! The clock is pinned at 11:07 on Wednesday 2026-01-14, and jobs report through the window's
+//! A window on fixture state with scripted jobs, for the tests of Transcripts and Summaries,
+//! on [`crate::test_support::runtime`]. The clock is pinned at 11:07 on Wednesday 2026-01-14,
+//! when the Standup has a Note and Design review has none, and jobs report through the window's
 //! handle as they do in the app, one frame after they end.
 
 use super::Engines;
 use super::script::Script;
-use crate::{Crumble, SIZE};
-use chrono::{DateTime, Local, TimeZone};
-use rune::{Env, Runtime};
+use crate::Crumble;
+use rune::Runtime;
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
-/// A Wednesday at 11:07: the Standup has a Note, Design review has none.
-pub(crate) fn now() -> DateTime<Local> {
-    match Local.with_ymd_and_hms(2026, 1, 14, 11, 7, 0).single() {
-        Some(now) => now,
-        None => panic!("11:07 is not one local time"),
-    }
-}
+pub(crate) use crate::test_support::{now, runtime as start};
 
 /// The script `state`'s jobs answer from.
 pub(crate) fn script(state: &Crumble) -> Arc<Script> {
@@ -24,19 +18,6 @@ pub(crate) fn script(state: &Crumble) -> Arc<Script> {
         Engines::Scripted(script) => script.clone(),
         Engines::Mac | Engines::Silent => panic!("a test's jobs run on a script"),
     }
-}
-
-/// The window on `state`, with jobs able to report through its handle.
-pub(crate) fn start(mut state: Crumble) -> Runtime<Crumble> {
-    let app = crate::app();
-    state.connect(&app.handle());
-    let mut runtime = app
-        .with_state(state)
-        .headless_runtime(SIZE, Env::new(false, 1.0));
-    runtime.set_wall_time(SystemTime::from(now()));
-    runtime.frame(0.0);
-    runtime.frame(1.0 / 60.0);
-    runtime
 }
 
 /// Draws frames until `done`, which a job on another thread may need a moment for; false after

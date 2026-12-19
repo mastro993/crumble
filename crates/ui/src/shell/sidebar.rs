@@ -39,10 +39,12 @@ pub(crate) fn slide(reduced_motion: bool) -> Anim {
 /// `content` in the sidebar column: on the column surface with a hairline on its trailing edge,
 /// slid open or shut, and the grip along its trailing edge while open. The content keeps its
 /// full width, pinned to the trailing edge, so it slides out with the column instead of
-/// reflowing.
+/// reflowing. Settings' column is always open; the grip only ever sets the width, so it never
+/// opens a collapsed Agenda list.
 pub(crate) fn view(s: &Crumble, cx: &Cx<Crumble>, ui: &Surfaces, content: El) -> El {
     let pane = &s.shell.sidebar;
-    let open = pane.is_open();
+    let open = s.shell.sidebar_shown();
+    let shown_width = if open { pane.width() } else { 0.0 };
     let body = col()
         .key("sidebar-body")
         .w(pane.width())
@@ -59,7 +61,7 @@ pub(crate) fn view(s: &Crumble, cx: &Cx<Crumble>, ui: &Surfaces, content: El) ->
         .h_full()
         .justify_end()
         .fill(ui.column())
-        .animated_width(pane.shown_width(), slide(cx.is_reduced_motion()))
+        .animated_width(shown_width, slide(cx.is_reduced_motion()))
         .clip_soft(0.0)
         .child(body);
     if open {

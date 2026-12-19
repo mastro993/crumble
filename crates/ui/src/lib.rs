@@ -1,20 +1,26 @@
 //! Crumble's views and presentation state, on Rune (ADR 0012).
 
+mod account_color;
 mod agenda;
 mod calendar;
+mod calendars_popover;
 mod crumble;
 mod engines;
 mod event_details;
 pub mod fixture;
 mod icons;
+mod local_models;
 mod note;
-mod provider_reads;
+mod providers;
 mod recording;
 mod route;
 mod scenes;
+mod settings;
 mod shell;
 mod suggestions;
 mod summarization;
+#[cfg(test)]
+mod test_support;
 mod transcription;
 
 pub use crumble::Crumble;

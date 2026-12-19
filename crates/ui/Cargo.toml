@@ -22,7 +22,7 @@ crumble-sync.workspace = true
 crumble-theme.workspace = true
 crumble-transcribe.workspace = true
 rune.workspace = true
-rune-kit = { workspace = true, features = ["menu", "shell-layout"] }
+rune-kit = { workspace = true, features = ["extra-widgets", "menu", "shell-layout"] }
 
 [lints]
 workspace = true

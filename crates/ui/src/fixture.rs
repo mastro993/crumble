@@ -2,15 +2,23 @@
 //! snapshot never reads the Mac's Calendars or the user's database and asks for no permission.
 
 use crate::crumble::Crumble;
+use crate::local_models::LocalModels;
+use crate::providers::Providers;
+use crate::settings::{LanguageRow, ModelSettings};
 use chrono::Utc;
 use chrono::{DateTime, Duration, Local, NaiveDate, NaiveTime, TimeZone};
 use crumble_calendar::agenda::Span;
 use crumble_eventkit::{
     Access, Account, Calendar, Event, Join, Participant, Provider, Response, When,
 };
+use crumble_local_models::{Downloaded, Library, Model, catalog, find};
 use crumble_notes::Notes;
-use crumble_store::Store;
+use crumble_notify::Status;
+use crumble_remote::Provider as Remote;
+use crumble_store::{AccountColor, ProviderSettings, Store};
+use crumble_summarize::Availability;
 use crumble_sync::{AgendaEvents, CalendarEvents, CalendarSync};
+use std::path::PathBuf;
 
 /// A window with made-up Calendars and a week of Events around `now`, on the Home page, with no
 /// EventKit reader.
@@ -29,6 +37,14 @@ pub fn state(now: DateTime<Local>) -> Crumble {
         notes(now),
         CalendarSync::fixture(Access::Granted, accounts, calendars),
     );
+    // A saved Alias and Color, so Settings and the popover show both.
+    crumble.store.set_account_alias("work", "Day job", "Work");
+    crumble
+        .store
+        .set_account_color("home", AccountColor::PALETTE[2]);
+    crumble.sync_alias_fields();
+    crumble.suggestions.status = Status::Allowed;
+    ai(&mut crumble);
     crumble.calendar.focused = today;
     crumble.calendar.events = CalendarEvents::fixture(events(today));
     // The Agenda has read the 30 days either side of today, as its first read does.
@@ -39,6 +55,74 @@ pub fn state(now: DateTime<Local>) -> Crumble {
     };
     crumble.agenda.events = AgendaEvents::fixture(events(today), span);
     crumble
+}
+
+/// The AI sections' state: Apple's Model able to run with three locales, the Local Models of
+/// [`local_models`], two companies with a key, and a server on this Mac. Summaries stay with
+/// Apple's Model, so the Notes pages offer it; the `settings-summary` scene picks a company. No
+/// key is real: the Keychain here is in memory.
+fn ai(crumble: &mut Crumble) {
+    let language = |locale: &str, name: &str| LanguageRow {
+        locale: Some(locale.to_owned()),
+        name: name.to_owned(),
+    };
+    let system = LanguageRow {
+        locale: None,
+        name: "System (English)".to_owned(),
+    };
+    let languages = vec![
+        system,
+        language("en_US", "English"),
+        language("it_IT", "Italian"),
+    ];
+    crumble.settings.models = ModelSettings::fixture(Availability::Available, languages);
+    crumble.providers = Providers::fixture(&[Remote::Anthropic, Remote::OpenAi]);
+    crumble.local_models = local_models();
+    let server = ProviderSettings {
+        base_url: Some("http://localhost:11434/v1".to_owned()),
+        summary_model: Some("llama3.2".to_owned()),
+        ..ProviderSettings::default()
+    };
+    crumble
+        .store
+        .set_provider(Remote::OpenAiCompatible.id(), server);
+}
+
+/// Two downloaded Models and one a sync dropped from Handy's list, no models folder, and the
+/// locales SpeechAnalyzer would list.
+fn local_models() -> LocalModels {
+    let mut downloaded: Vec<Downloaded> = ["whisper-medium", "canary-180m-flash"]
+        .into_iter()
+        .filter_map(find)
+        .map(|model| Downloaded {
+            model: model.clone(),
+            offered: true,
+        })
+        .collect();
+    if let Some(model) = find("moonshine-tiny") {
+        downloaded.push(Downloaded {
+            model: Model {
+                slug: "retired-model".to_owned(),
+                name: "Retired Model".to_owned(),
+                ..model.clone()
+            },
+            offered: false,
+        });
+    }
+    let mut models = LocalModels::with(None, catalog().to_vec(), downloaded);
+    let locales = ["en_US", "it_IT", "fr_FR", "de_DE", "es_ES"].map(str::to_owned);
+    models.set_apple_languages(&locales);
+    models
+}
+
+/// Points Local Models at the models folder `dir`, offering `models` in place of Handy's list,
+/// and reads what is in it. For tests, which download made-up Models into a folder of their own.
+pub fn local_models_in(state: &mut Crumble, dir: PathBuf, models: Vec<Model>) {
+    let library = Library::at(dir);
+    let downloaded = library.downloaded();
+    let mut local = LocalModels::with(Some(library), models, downloaded);
+    local.set_apple_languages(&["en_US".to_owned()]);
+    state.local_models = local;
 }
 
 /// A Note for the Standup and Quick notes from yesterday and the morning, all made up.
