@@ -196,7 +196,7 @@ fn panel(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces, layer: &mut Vec<El>) 
     panel
 }
 
-/// A page that is not ported yet shows its title.
+/// Home and Chat, which have nothing to show yet, show only their title.
 fn title_only(route: &Route, ui: &Surfaces) -> El {
     let page = col()
         .key(format!("page-{}", route.title().to_lowercase()))
