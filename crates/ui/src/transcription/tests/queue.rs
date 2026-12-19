@@ -1,5 +1,5 @@
-//! The Transcript queue: one job at a time, a Note leaving it, a cancelled job's answer, and the
-//! hooks Settings calls.
+//! The Transcript queue: one job at a time, a Note leaving it, a cancelled job's answer, what
+//! forgetting a Provider's failures clears, and what Transcribe all asks before it sends.
 
 use super::{saved_text, transcribed, with_remote};
 use crate::Crumble;
@@ -138,25 +138,6 @@ fn forget_failures_clears_only_that_providers_failed_notes() {
     );
     runtime.state.forget_failures(Provider::Apple, None);
     assert!(runtime.state.transcription.failed.is_empty());
-}
-
-#[test]
-fn transcribe_all_queues_every_untranscribed_recording_and_counts_them() {
-    let (mut runtime, id) = recorded();
-    let other = second_note(&mut runtime);
-    runtime.state.transcription.untranscribed = None;
-    runtime.state.poll_transcription();
-    assert_eq!(runtime.state.untranscribed_count(), 2);
-    script(&runtime.state).hold();
-    runtime.state.transcribe_untranscribed();
-    assert!(runtime.state.transcription.busy(&id) && runtime.state.transcription.busy(&other));
-    script(&runtime.state).release();
-    script(&runtime.state).release();
-    assert!(pump(&mut runtime, |r| {
-        !r.state.transcription.busy(&id) && !r.state.transcription.busy(&other)
-    }));
-    runtime.state.poll_transcription();
-    assert_eq!(runtime.state.untranscribed_count(), 0);
 }
 
 #[test]

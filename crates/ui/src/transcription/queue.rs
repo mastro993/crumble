@@ -276,9 +276,7 @@ impl Crumble {
 
     /// Forgets what `provider` failed at, as its key, address or Model changed: its failed
     /// Summaries for `Some(Job::Summary)`, its failed Transcripts for
-    /// `Some(Job::Transcription)`, both for `None`, so those Notes can be tried again. Settings
-    /// calls it; so do the tests, until the lane merge puts Settings on this branch.
-    #[cfg_attr(not(test), allow(dead_code))]
+    /// `Some(Job::Transcription)`, both for `None`, so those Notes can be tried again.
     pub(crate) fn forget_failures(&mut self, provider: Provider, job: Option<Job>) {
         if matches!(job, None | Some(Job::Transcription)) {
             self.transcription.forget_failures(provider);
@@ -290,7 +288,6 @@ impl Crumble {
 
     /// How many finished Recordings have no Transcript and aren't waiting for one, as last
     /// read.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn untranscribed_count(&self) -> usize {
         self.transcription
             .untranscribed
@@ -301,7 +298,6 @@ impl Crumble {
     /// Queues every finished Recording without a Transcript for the Transcription Model picked
     /// in Settings, asking once first when it is remote and the user has not agreed to send it
     /// audio. Settings' Transcribe all calls it.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn transcribe_untranscribed(&mut self) {
         let provider = self.transcription_provider();
         if !self.ready_for(provider, Job::Transcription) {
