@@ -53,18 +53,21 @@ impl Shell {
     pub(crate) fn navigate(&mut self, route: Route) {
         if self.route != route {
             self.history.push(std::mem::replace(&mut self.route, route));
+            self.dialog = None;
         }
     }
 
     pub(crate) fn go_back(&mut self) {
         if let Some(route) = self.history.back(self.route.clone()) {
             self.route = route;
+            self.dialog = None;
         }
     }
 
     pub(crate) fn go_forward(&mut self) {
         if let Some(route) = self.history.forward(self.route.clone()) {
             self.route = route;
+            self.dialog = None;
         }
     }
 

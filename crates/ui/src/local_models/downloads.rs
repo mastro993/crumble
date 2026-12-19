@@ -126,9 +126,12 @@ impl Crumble {
                     });
                 }
             };
-            let result = library
-                .download(&wanted, progress, &cancel)
-                .map_err(|error| error.to_string());
+            // A panic still ends the job, so the row never sticks on Cancel.
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                library.download(&wanted, progress, &cancel)
+            }))
+            .map_err(|_| "Couldn't finish the download.".to_owned())
+            .and_then(|done| done.map_err(|error| error.to_string()));
             let slug = wanted.slug;
             app.update_if(move |s: &mut Crumble, _| s.local_models.ended(&slug, attempt, result));
         });

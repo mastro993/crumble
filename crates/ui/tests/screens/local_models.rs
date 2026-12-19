@@ -247,6 +247,30 @@ fn a_failed_download_says_why_and_offers_download_again() {
 }
 
 #[test]
+fn leaving_settings_closes_the_delete_alert() {
+    // The alert is modal, so Back comes from the menu, not a click.
+    let mut state = fixture::state(now());
+    let Some((_, apply)) = SCENES
+        .iter()
+        .find(|(name, _)| *name == "local-models-delete")
+    else {
+        panic!("no local-models-delete scene");
+    };
+    apply(&mut state);
+    state.go_back();
+    state.go_forward();
+    let runtime = draw(state);
+    assert!(
+        has(&runtime, "settings-local-models"),
+        "back on Local Models"
+    );
+    assert!(
+        !has(&runtime, "local-models-delete-dialog"),
+        "not asked again unasked"
+    );
+}
+
+#[test]
 fn delete_asks_first_and_cancel_keeps_the_model() {
     let mut runtime = render("local-models");
     runtime.click("local-model-delete-canary-180m-flash");
@@ -266,6 +290,22 @@ fn the_alert_for_the_model_in_use_says_apples_model_takes_over() {
         .and_then(|element| element.accessible_name);
     assert_eq!(dialog.as_deref(), Some("Delete Whisper Medium?"));
     assert!(has(&runtime, "local-models-delete-confirm"));
+}
+
+#[test]
+fn a_download_keeps_going_when_settings_closes() {
+    let folder = Folder::with_partial("away");
+    let mut runtime = over(&folder);
+    runtime.click("local-model-download-made-up");
+    runtime.click("nav-home");
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while !folder.0.join("made-up.gguf").exists() {
+        assert!(Instant::now() < deadline, "no Model in 20 s");
+        std::thread::sleep(Duration::from_millis(10));
+        runtime.frame(1.0 / 60.0);
+    }
+    runtime.click("nav-settings");
+    wait_for(&mut runtime, "local-model-use-made-up");
 }
 
 #[test]
@@ -402,8 +442,8 @@ fn a_download_picks_up_the_partial_file_an_earlier_one_left_then_use_and_delete_
 
 #[test]
 fn a_download_that_fails_on_its_own_says_why_and_offers_download_again() {
-    // Not whole and no network to finish it: its file is longer than the Model's size, which
-    // `Library::download` throws away before it asks Hugging Face, which this test must not.
+    // The partial file is as long as the Model says but its sha256 is wrong, so the download
+    // fails on the check without asking Hugging Face, which this test must not.
     let folder = Folder::with_partial("failure");
     write(&folder.0, "made-up.gguf.partial", b"damaged");
     let mut model = made_up_model();
