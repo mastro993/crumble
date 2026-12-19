@@ -104,8 +104,7 @@ fn content(s: &Crumble, k: &Kit, ui: &Surfaces, layer: &mut Vec<El>) -> El {
         SettingsSection::Summary => models::summary(s, k, ui, layer),
         SettingsSection::Intelligence => models::intelligence(s, k, ui, layer),
         SettingsSection::Providers => crate::providers::list::view(s, k, ui),
-        // rune-migration-9: the Local Models list.
-        SettingsSection::LocalModels => Vec::new(),
+        SettingsSection::LocalModels => crate::local_models::view(s, k, ui, layer),
     };
     let column = col()
         .key(format!("settings-{}", section.key()))

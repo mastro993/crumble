@@ -8,6 +8,13 @@ pub(crate) use chrome::view;
 use crate::route::{History, Route};
 use rune_kit::shell::PaneState;
 
+/// The dialog that covers the window, if one is open.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum OpenDialog {
+    /// Asks before deleting the downloaded Local Model with this slug.
+    DeleteLocalModel(String),
+}
+
 /// Which page shows, and where Back and Forward lead.
 pub(crate) struct Shell {
     pub(crate) route: Route,
@@ -18,6 +25,8 @@ pub(crate) struct Shell {
     /// What the Settings handle drags: a copy of `sidebar` that is always open, so dragging it
     /// can never reopen a collapsed Agenda list. Its width goes back to `sidebar` as it changes.
     pub(crate) settings_handle: PaneState,
+    /// The open dialog, shown over the whole window.
+    pub(crate) dialog: Option<OpenDialog>,
 }
 
 impl Default for Shell {
@@ -27,6 +36,7 @@ impl Default for Shell {
             history: History::default(),
             sidebar: sidebar_pane(320.0),
             settings_handle: sidebar_pane(320.0),
+            dialog: None,
         }
     }
 }
@@ -43,18 +53,21 @@ impl Shell {
     pub(crate) fn navigate(&mut self, route: Route) {
         if self.route != route {
             self.history.push(std::mem::replace(&mut self.route, route));
+            self.dialog = None;
         }
     }
 
     pub(crate) fn go_back(&mut self) {
         if let Some(route) = self.history.back(self.route.clone()) {
             self.route = route;
+            self.dialog = None;
         }
     }
 
     pub(crate) fn go_forward(&mut self) {
         if let Some(route) = self.history.forward(self.route.clone()) {
             self.route = route;
+            self.dialog = None;
         }
     }
 

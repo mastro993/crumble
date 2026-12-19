@@ -57,6 +57,8 @@ pub const SCENES: &[Scene] = &[
         s.store.toggle_account_disabled("work");
         s.store.toggle_account_disabled("home");
     }),
+    ("local-models", crate::local_models::in_progress),
+    ("local-models-delete", crate::local_models::deleting),
     ("settings-recording", |s| {
         settings(s, SettingsSection::Recording);
         s.settings.notifications = Some(Status::Denied);

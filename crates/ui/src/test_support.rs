@@ -55,7 +55,7 @@ fn keep_off_the_network(state: &mut Crumble) {
 pub(crate) fn runtime(mut state: Crumble) -> Runtime<Crumble> {
     keep_off_the_network(&mut state);
     let app = App::new(crate::scenes::spec());
-    state.connect(app.handle());
+    state.connect(&app.handle());
     let mut runtime = app
         .with_state(state)
         .headless_runtime(crate::SIZE, Env::new(false, 1.0));

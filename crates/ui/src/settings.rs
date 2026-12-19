@@ -111,10 +111,15 @@ impl Crumble {
 
     /// Follows Settings showing `section`, whether by the sidebar, a link, the rail, Back or
     /// Forward: the models folder is read again, so a Local Model deleted in Finder drops out of
-    /// the lists, the listings that failed are forgotten, and the Models of each Provider the
-    /// section picked are listed, once a run.
+    /// the lists, and Local Models reads SpeechAnalyzer's languages the first time; the listings
+    /// that failed are forgotten, and the Models of each Provider the section picked are listed,
+    /// once a run.
     fn section_shown(&mut self, section: SettingsSection) {
-        self.local_models.reread();
+        if section == SettingsSection::LocalModels {
+            self.local_models.shown();
+        } else {
+            self.local_models.reread();
+        }
         self.forget_listing_failures();
         match section {
             SettingsSection::Transcription => self.list_picked_models(&[Job::Transcription]),

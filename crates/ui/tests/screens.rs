@@ -9,6 +9,8 @@ use std::time::SystemTime;
 // The crate root of a test file looks for modules beside it, so each area names its folder.
 #[path = "screens/calendars_popover.rs"]
 mod calendars_popover;
+#[path = "screens/local_models.rs"]
+mod local_models;
 #[path = "screens/providers.rs"]
 mod providers;
 #[path = "screens/settings.rs"]
@@ -32,8 +34,11 @@ fn render(scene: &str) -> Runtime<Crumble> {
     draw(state)
 }
 
-fn draw(state: Crumble) -> Runtime<Crumble> {
-    let mut runtime = App::new(spec())
+fn draw(mut state: Crumble) -> Runtime<Crumble> {
+    let app = App::new(spec());
+    // Jobs such as downloads report through the app's handle.
+    state.connect(&app.handle());
+    let mut runtime = app
         .with_state(state)
         .headless_runtime(SIZE, Env::new(false, 1.0));
     runtime.set_wall_time(SystemTime::from(now()));
@@ -78,6 +83,8 @@ fn every_scene_is_listed_once() {
             "calendars-popover-denied",
             "calendars-popover-empty",
             "calendars-popover-disabled",
+            "local-models",
+            "local-models-delete",
             "settings-recording",
             "settings-transcription",
             "settings-summary",

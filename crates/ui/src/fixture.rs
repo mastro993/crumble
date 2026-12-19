@@ -7,12 +7,13 @@ use crate::providers::Providers;
 use crate::settings::{LanguageRow, ModelSettings};
 use chrono::{DateTime, Duration, Local, NaiveDate, NaiveTime, TimeZone};
 use crumble_eventkit::{Access, Account, Calendar, Event, Provider, When};
-use crumble_local_models::Downloaded;
+use crumble_local_models::{Downloaded, Library, Model, catalog, find};
 use crumble_notify::Status;
 use crumble_remote::Provider as Remote;
 use crumble_store::{AccountColor, ProviderSettings, Store};
 use crumble_summarize::Availability;
 use crumble_sync::{CalendarEvents, CalendarSync};
+use std::path::PathBuf;
 
 /// A window with made-up Calendars and a week of Events around `now`, on the Home page, with no
 /// EventKit reader.
@@ -42,9 +43,9 @@ pub fn state(now: DateTime<Local>) -> Crumble {
     crumble
 }
 
-/// The AI sections' state: Apple's Model able to run with three locales, two downloaded Local
-/// Models, a company with a key, a server on this Mac, and Summaries by the company. No key is
-/// real: the Keychain here is in memory.
+/// The AI sections' state: Apple's Model able to run with three locales, the Local Models of
+/// [`local_models`], a company with a key, a server on this Mac, and Summaries by the company. No
+/// key is real: the Keychain here is in memory.
 fn ai(crumble: &mut Crumble) {
     let language = |locale: &str, name: &str| LanguageRow {
         locale: Some(locale.to_owned()),
@@ -61,13 +62,7 @@ fn ai(crumble: &mut Crumble) {
     ];
     crumble.settings.models = ModelSettings::fixture(Availability::Available, languages);
     crumble.providers = Providers::fixture(&[Remote::Anthropic, Remote::OpenAi]);
-    let downloaded = (crumble_local_models::catalog().iter().take(2))
-        .map(|model| Downloaded {
-            model: model.clone(),
-            offered: true,
-        })
-        .collect();
-    crumble.local_models = LocalModels::fixture(downloaded);
+    crumble.local_models = local_models();
     let server = ProviderSettings {
         base_url: Some("http://localhost:11434/v1".to_owned()),
         summary_model: Some("llama3.2".to_owned()),
@@ -77,6 +72,43 @@ fn ai(crumble: &mut Crumble) {
         .store
         .set_provider(Remote::OpenAiCompatible.id(), server);
     crumble.store.set_summary_provider(Remote::Anthropic.id());
+}
+
+/// Two downloaded Models and one a sync dropped from Handy's list, no models folder, and the
+/// locales SpeechAnalyzer would list.
+fn local_models() -> LocalModels {
+    let mut downloaded: Vec<Downloaded> = ["whisper-medium", "canary-180m-flash"]
+        .into_iter()
+        .filter_map(find)
+        .map(|model| Downloaded {
+            model: model.clone(),
+            offered: true,
+        })
+        .collect();
+    if let Some(model) = find("moonshine-tiny") {
+        downloaded.push(Downloaded {
+            model: Model {
+                slug: "retired-model".to_owned(),
+                name: "Retired Model".to_owned(),
+                ..model.clone()
+            },
+            offered: false,
+        });
+    }
+    let mut models = LocalModels::with(None, catalog().to_vec(), downloaded);
+    let locales = ["en_US", "it_IT", "fr_FR", "de_DE", "es_ES"].map(str::to_owned);
+    models.set_apple_languages(&locales);
+    models
+}
+
+/// Points Local Models at the models folder `dir`, offering `models` in place of Handy's list,
+/// and reads what is in it. For tests, which download made-up Models into a folder of their own.
+pub fn local_models_in(state: &mut Crumble, dir: PathBuf, models: Vec<Model>) {
+    let library = Library::at(dir);
+    let downloaded = library.downloaded();
+    let mut local = LocalModels::with(Some(library), models, downloaded);
+    local.set_apple_languages(&["en_US".to_owned()]);
+    state.local_models = local;
 }
 
 fn account(id: &str, name: &str, provider: Provider) -> Account {

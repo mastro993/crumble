@@ -130,10 +130,7 @@ impl Crumble {
     pub(crate) fn pick_job_provider(&mut self, job: Job, provider: Provider) {
         match job {
             Job::Transcription => {
-                let previous = Provider::from_id(self.store.transcription_provider());
-                if let Some(previous) = previous {
-                    self.forget_failures(previous, Some(Job::Transcription));
-                }
+                self.forget_transcription_failures();
                 self.store.set_transcription_provider(provider.id());
                 if provider == Provider::Local && self.picked_local_model().is_none() {
                     let first = self.local_models.downloaded().first();
@@ -156,6 +153,13 @@ impl Crumble {
         }
         // A newly picked remote Provider lists its Models now, not when the section shows again.
         self.list_models(provider);
+    }
+
+    /// Forgets the failed Transcripts of the Transcription Provider, as it is about to change.
+    pub(crate) fn forget_transcription_failures(&mut self) {
+        if let Some(previous) = Provider::from_id(self.store.transcription_provider()) {
+            self.forget_failures(previous, Some(Job::Transcription));
+        }
     }
 
     /// The Provider picked for `job`: Apple's for Transcripts until another is, and for

@@ -38,6 +38,7 @@ pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
         );
     crate::calendars_popover::overlay(s, ui, &mut layer);
     crate::providers::dialog::overlay(s, ui, &mut layer);
+    crate::local_models::overlay(s, ui, &mut layer);
     // Notifications can be turned on in System Settings while Crumble waits, so each time the
     // window becomes active Settings reads the permission again.
     rune_kit::root(window, layer).on_window_focus(

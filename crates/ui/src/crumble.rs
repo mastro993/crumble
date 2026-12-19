@@ -25,9 +25,9 @@ pub struct Crumble {
     pub(crate) popover: CalendarsPopover,
     /// Remote Providers' keys and Models, and the dialog that sets one up.
     pub(crate) providers: Providers,
-    /// The downloaded Local Models.
+    /// Local Models: Handy's list, the downloaded ones and the downloads running.
     pub(crate) local_models: LocalModels,
-    /// The handle jobs report back through, `None` until [`Crumble::connect`].
+    /// The handle jobs report through, set by [`Crumble::connect`].
     pub(crate) app: Option<AppHandle<Crumble>>,
     /// Whether [`Crumble::attach_live`] ran.
     attached: bool,
@@ -53,15 +53,17 @@ impl Crumble {
     /// The state of the running app: Crumble's database, and sync types with no reader until
     /// [`Crumble::attach_live`] runs in `on_ready`, after the first frame.
     pub fn live() -> Self {
-        let mut crumble = Self::new(Store::open(), CalendarSync::default());
-        crumble.providers = Providers::live();
-        crumble.local_models = LocalModels::live();
-        crumble
+        let mut live = Self::new(Store::open(), CalendarSync::default());
+        live.providers = Providers::live();
+        live.local_models = LocalModels::open();
+        live
     }
 
-    /// Lets jobs on the task pool report back to the window.
-    pub(crate) fn connect(&mut self, app: AppHandle<Crumble>) {
-        self.app = Some(app);
+    /// Lets jobs report through `app`, as downloads, key checks and listings do. Done by
+    /// [`Crumble::attach_live`] too; tests and fixtures call it alone, as it reads nothing from
+    /// the Mac.
+    pub fn connect(&mut self, app: &AppHandle<Crumble>) {
+        self.app = Some(app.clone());
     }
 
     /// Starts reading EventKit: the access, the Accounts and Calendars, and the Calendar page's
@@ -71,7 +73,7 @@ impl Crumble {
             return;
         }
         self.attached = true;
-        self.connect(app.clone());
+        self.connect(app);
         let handle = app.clone();
         let waker: rune::Waker = Arc::new(move || handle.wake());
         self.calendars.attach(waker.clone());

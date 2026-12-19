@@ -72,7 +72,7 @@ impl SettingsSection {
             Self::Summary => &icons::PENCIL,
             Self::Intelligence => &icons::AI_BRAIN,
             Self::Providers => &icons::GLOBE,
-            Self::LocalModels => &icons::CHIP,
+            Self::LocalModels => &icons::CPU,
         }
     }
 }
