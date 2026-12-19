@@ -204,6 +204,9 @@ fn build(surfaces: &Surfaces) -> Kit {
     };
     c.surface_raised = float;
     c.surface_float = float;
+    // The accent is a shade of the ink, so a switch that is on takes its knob in the page
+    // color, like text on an accent button; the kit's ink knob would vanish into the track.
+    c.knob_on = surfaces.page;
     kit
 }
 
@@ -292,6 +295,11 @@ mod tests {
                 "cards and popovers on our palette"
             );
             assert_eq!(kit.c.surface_float, float, "menus on our palette");
+            let knob = contrast(kit.c.knob_on, kit.c.bg_accent);
+            assert!(
+                knob >= 3.0,
+                "dark={dark}: an on switch's knob at {knob:.2} to its track"
+            );
         }
     }
 }
