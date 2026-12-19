@@ -202,6 +202,8 @@ impl Crumble {
     /// Deletes `provider`'s key, and the Models it listed. The error is for the user.
     pub(crate) fn remove_key(&mut self, provider: Provider) -> Result<(), String> {
         self.providers.keychain.delete(provider)?;
+        // A key typed before is no longer wanted: its ping must not save it over the Remove.
+        self.providers.typed.remove(&provider);
         self.providers.saved_keys.remove(&provider);
         self.providers.forget_listed(provider);
         self.provider_changed(provider);

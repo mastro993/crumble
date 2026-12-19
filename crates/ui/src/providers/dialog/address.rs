@@ -3,7 +3,7 @@
 //! a change, the Provider is checked again there, and so is a key being typed; nothing is sent
 //! to an address half typed.
 
-use super::{ProviderDialog, field_edit};
+use super::ProviderDialog;
 use crate::crumble::Crumble;
 use rune::{TextEdit, Tx};
 
@@ -18,7 +18,7 @@ impl AddressField {
     /// The field showing `saved`, the address saved for the Provider.
     pub(super) fn new(saved: &str) -> Self {
         Self {
-            edit: field_edit(saved),
+            edit: TextEdit::new(saved),
             changed: false,
         }
     }

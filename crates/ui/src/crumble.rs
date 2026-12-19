@@ -60,7 +60,7 @@ impl Crumble {
     }
 
     /// Lets jobs on the task pool report back to the window.
-    pub fn connect(&mut self, app: AppHandle<Crumble>) {
+    pub(crate) fn connect(&mut self, app: AppHandle<Crumble>) {
         self.app = Some(app);
     }
 

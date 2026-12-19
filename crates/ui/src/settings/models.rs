@@ -154,6 +154,8 @@ impl Crumble {
             }
             Job::Intelligence => self.store.set_intelligence_provider(provider.id()),
         }
+        // A newly picked remote Provider lists its Models now, not when the section shows again.
+        self.list_models(provider);
     }
 
     /// The Provider picked for `job`: Apple's for Transcripts until another is, and for

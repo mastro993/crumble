@@ -67,6 +67,30 @@ fn replace_keeps_the_saved_key_until_a_new_one_passes() {
 }
 
 #[test]
+fn remove_wins_over_a_typed_key_still_being_pinged() {
+    let fake = Fake::start(200, Duration::from_millis(300));
+    let mut runtime = saved(&fake);
+    runtime.click("provider-key-replace");
+    runtime.frame(1.0 / 60.0);
+    runtime.click("provider-key");
+    runtime.paste(KEY);
+    runtime.frame(0.05);
+    runtime.click("provider-done");
+    runtime.frame(1.0 / 60.0);
+    open_dialog(&mut runtime);
+    runtime.click("provider-key-remove");
+    runtime.frame(1.0 / 60.0);
+    // The ping that was out answers after the Remove, and must not save its key again.
+    settle(&mut runtime, |_| fake.requests().len() == 1);
+    std::thread::sleep(Duration::from_millis(500));
+    for _ in 0..3 {
+        runtime.frame(0.1);
+    }
+    assert_eq!(kept(&runtime), None);
+    assert!(!runtime.state.is_set_up(PROVIDER));
+}
+
+#[test]
 fn check_again_pings_with_the_saved_key_and_says_it_checked() {
     let fake = Fake::start(200, Duration::ZERO);
     let mut runtime = saved(&fake);

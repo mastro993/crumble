@@ -4,6 +4,8 @@
 
 use crate::crumble::Crumble;
 use chrono::{DateTime, Local, TimeZone};
+use crumble_remote::Provider;
+use crumble_store::ProviderSettings;
 use rune::{App, Env, Key, KeyEvent, Mods, Runtime};
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -19,8 +21,39 @@ pub(crate) fn now() -> DateTime<Local> {
     }
 }
 
-/// `state`, with a handle for jobs, drawn headless.
+/// An address nothing listens on, on this Mac: a request to it is refused at once.
+const DEAD_ADDRESS: &str = "http://127.0.0.1:9";
+
+/// Points each remote Provider that has no address saved at [`DEAD_ADDRESS`], so a test that
+/// shows a Provider set up by the fixture cannot reach its company, then panics when any set-up
+/// Provider's address is not on this Mac.
+fn keep_off_the_network(state: &mut Crumble) {
+    for provider in Provider::REMOTE {
+        let has_usual = provider
+            .remote()
+            .is_some_and(|r| r.default_base_url().is_some());
+        if has_usual && state.store.provider(provider.id()).base_url.is_none() {
+            let settings = ProviderSettings {
+                base_url: Some(DEAD_ADDRESS.to_owned()),
+                ..state.store.provider(provider.id())
+            };
+            state.store.set_provider(provider.id(), settings);
+        }
+        if !state.is_set_up(provider) {
+            continue;
+        }
+        let address = state.provider_address(provider);
+        let loopback = ["http://127.0.0.1", "http://localhost", "http://[::1]"];
+        assert!(
+            loopback.iter().any(|prefix| address.starts_with(prefix)),
+            "{provider:?} would send requests to {address}"
+        );
+    }
+}
+
+/// `state`, with a handle for jobs, drawn headless. No request leaves this Mac.
 pub(crate) fn runtime(mut state: Crumble) -> Runtime<Crumble> {
+    keep_off_the_network(&mut state);
     let app = App::new(crate::scenes::spec());
     state.connect(app.handle());
     let mut runtime = app

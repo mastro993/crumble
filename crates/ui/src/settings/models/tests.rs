@@ -216,6 +216,21 @@ fn showing_a_section_lists_the_picked_providers_models_once() {
 }
 
 #[test]
+fn picking_a_remote_provider_lists_its_models_at_once() {
+    let fake = Fake::start(200, Duration::ZERO);
+    let mut state = at_fake(SettingsSection::Summary, &fake);
+    state.store.set_summary_provider(Provider::Apple.id());
+    let mut runtime = runtime(state);
+    runtime.frame(0.1);
+    assert!(fake.requests().is_empty());
+    pick(&mut runtime, "settings-summary-provider", "anthropic");
+    settle(&mut runtime, |rt| {
+        rt.state.providers.listed(Provider::Anthropic).is_some()
+    });
+    assert_eq!(fake.requests(), ["GET /v1/models?limit=1000"]);
+}
+
+#[test]
 fn a_failed_listing_says_why_and_is_tried_again_when_the_section_shows_again() {
     let fake = Fake::start(500, Duration::ZERO);
     let mut runtime = runtime(at_fake(SettingsSection::Summary, &fake));

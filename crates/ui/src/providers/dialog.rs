@@ -25,7 +25,7 @@ pub(crate) use view::overlay;
 
 use crate::crumble::Crumble;
 use crumble_remote::{Provider, Remote};
-use rune::{TextEdit, Tx};
+use rune::Tx;
 
 /// The dialog's key: rune-kit's `Dialog` keys its surface `provider-dialog`.
 pub(crate) const DIALOG_KEY: &str = "provider";
@@ -53,11 +53,6 @@ impl ProviderDialog {
             check: Check::Idle,
         }
     }
-}
-
-/// A field with `text` in it, empty for none.
-fn field_edit(text: &str) -> TextEdit {
-    TextEdit::new(text)
 }
 
 impl Crumble {

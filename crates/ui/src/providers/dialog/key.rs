@@ -10,10 +10,10 @@
 //! ping runs on the task pool, fenced by the attempt `Providers::typed` holds for the
 //! Provider, so a newer edit drops its answer (ADR 0012).
 
-use super::{Check, ProviderDialog, field_edit};
+use super::{Check, ProviderDialog};
 use crate::crumble::Crumble;
 use crate::providers::listing::CheckKey;
-use crumble_remote::{KeyCheck, KeyFormat, Listed};
+use crumble_remote::{KeyCheck, KeyFormat, Listed, Provider};
 use rune::machine::Attempt;
 use rune::{TextEdit, Tx, WakeKey};
 use std::time::Duration;
@@ -58,7 +58,7 @@ impl KeyField {
     /// The key field of a Provider whose keys look as `format` says.
     pub(super) fn new(format: &'static KeyFormat) -> Self {
         Self {
-            edit: field_edit("").secure(),
+            edit: TextEdit::new("").secure(),
             format,
             replacing: false,
             status: KeyStatus::Idle,
@@ -281,5 +281,3 @@ impl Crumble {
         }
     }
 }
-
-use crumble_remote::Provider;
