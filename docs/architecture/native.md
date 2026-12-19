@@ -22,7 +22,7 @@ Crumble is a desktop application on [Rune](https://github.com/anomalyco/rune) ([
 | `crates/theme` | Colors, dimensions, and `kit(dark)`: the rune-kit `Kit` built once per appearance from Crumble's palette |
 | `crates/eventkit` | Read-only bridge to macOS EventKit: calendar access, Accounts, Calendars, Events, and change notifications as plain Rust data |
 
-Code that does not need Rune lives in domain crates rather than in `crates/ui`, as decided in [ADR 0012](../adr/0012-ui-on-rune.md).
+Code that does not need Rune lives in domain crates rather than in `crates/ui`, as decided in [ADR 0012](../adr/0012-ui-on-rune.md). [Window state and jobs](window-state.md) says how `crates/ui` holds its state, runs its jobs and builds fixtures.
 
 ## Shell
 
