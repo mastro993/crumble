@@ -7,7 +7,7 @@ Crumble is a personal desktop app. This glossary defines the words used for its 
 ### Calendar
 
 **Calendar view**:
-How the Calendar page lays out time: Week, Month, or Year. Always written with the "Calendar" prefix. A bare "view" means a GPUI view.
+How the Calendar page lays out time: Week, Month, or Year. Always written with the "Calendar" prefix.
 _Avoid_: scale, mode, layout
 
 **Period**:
@@ -159,7 +159,7 @@ _Avoid_: offline model, speech model, downloaded model
 
 ## Flagged ambiguities
 
-- "view" meant both a GPUI view and Week/Month/Year. Resolved: the latter is always a **Calendar view**.
+- "view" meant both a window's drawing function and Week/Month/Year. Resolved: the latter is always a **Calendar view**.
 - "calendar" meant both the page and a synced list of Events. Resolved: the page is the **Calendar page** and a synced list is a **Calendar**.
 - "meeting" meant only Events with attendees. Resolved: every synced entry is an **Event**.
 - "hide" meant both the Settings choice and the sidebar's checkbox. Resolved: the Settings one, which also drops the sidebar row, is **Disabled**; the sidebar one is **Hidden**.
