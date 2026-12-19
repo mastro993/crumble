@@ -115,3 +115,35 @@ fn a_key_reaches_only_the_keychain() {
     // The saved row shows no key, and the typed text is gone from the field.
     assert!(!has(&runtime, "provider-key"));
 }
+
+#[test]
+fn a_typed_key_is_masked_in_the_tree_while_it_waits_is_checked_and_fails() {
+    let fake = Fake::start(401, Duration::ZERO);
+    let mut runtime = runtime(&fake);
+    open_dialog(&mut runtime);
+    runtime.click("provider-key");
+    type_text(&mut runtime, KEY);
+    let leaks = |rt: &rune::Runtime<crate::crumble::Crumble>| {
+        format!("{:?}", rt.accessibility_tree()).contains(KEY)
+    };
+    assert!(!leaks(&runtime), "waiting for the pause");
+    settle(&mut runtime, |rt| has(rt, "provider-key-try-again"));
+    assert!(
+        !leaks(&runtime),
+        "after the ping failed, the text still in the field"
+    );
+}
+
+#[test]
+fn leaving_settings_with_a_key_in_its_pause_still_keeps_it() {
+    let fake = Fake::start(200, Duration::ZERO);
+    let mut runtime = runtime(&fake);
+    open_dialog(&mut runtime);
+    runtime.click("provider-key");
+    type_text(&mut runtime, KEY);
+    runtime.click("nav-home");
+    runtime.frame(1.0 / 60.0);
+    assert!(!runtime.state.provider_dialog_open(PROVIDER));
+    settle(&mut runtime, |rt| kept(rt).is_some());
+    assert_eq!(kept(&runtime).as_deref(), Some(KEY));
+}

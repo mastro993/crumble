@@ -161,7 +161,7 @@ impl Crumble {
     }
 
     /// Pings the key typed now if the pause before it was still running, as the dialog closes.
-    pub(super) fn check_key_if_waiting_for_pause(&mut self) {
+    pub(crate) fn check_key_if_waiting_for_pause(&mut self) {
         let waiting = (self.providers.dialog.as_ref())
             .and_then(|dialog| dialog.key.as_ref())
             .is_some_and(|key| matches!(key.status, KeyStatus::Waiting { due: Some(_) }));

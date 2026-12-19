@@ -136,7 +136,9 @@ impl Crumble {
             }
             (false, Some(_)) => {
                 self.settings.shown = None;
-                // The dialog belongs to Settings; a key typed in it keeps its check running.
+                // The dialog belongs to Settings. A key still in its pause is pinged now, and one
+                // being pinged keeps its check, so either is kept once it passes.
+                self.check_key_if_waiting_for_pause();
                 self.providers.dialog.take().is_some()
             }
             _ => false,
