@@ -1,6 +1,6 @@
 //! The Note detail beside the Agenda list on fixture state, with the clock pinned at 11:07 on
-//! Wednesday 2026-01-14: the Standup has a Note titled "Standup notes", Design review has none,
-//! and two Quick notes are listed.
+//! Wednesday 2026-01-14: the Standup has a Note titled "Standup notes", tomorrow's Planning has
+//! none, and two Quick notes are listed.
 
 use super::{click, has, label_of, labels, render};
 use crumble_ui::Crumble;
@@ -104,11 +104,8 @@ fn new_note_on_an_event_makes_its_note_and_focuses_the_memo() {
     // Another row and back: the Memo is still what was typed, and Lunch still has no Note.
     click(&mut runtime, "agenda-event-lunch/card");
     assert!(has(&runtime, "note-empty-new"));
-    click(&mut runtime, "agenda-event-review/card");
-    assert!(
-        has(&runtime, "note-memo"),
-        "Design review keeps its new Note"
-    );
+    click(&mut runtime, "agenda-event-planning/card");
+    assert!(has(&runtime, "note-memo"), "Planning keeps its new Note");
 }
 
 #[test]

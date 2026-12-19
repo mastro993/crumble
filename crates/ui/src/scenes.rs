@@ -34,8 +34,9 @@ pub const SCENES: &[Scene] = &[
     }),
     // The Standup, whose Note has a title and a Memo, beside the list.
     ("note", |s| open_event(s, "standup")),
-    // Design review, which has no Note yet: "No note yet" and New note.
-    ("note-empty", |s| open_event(s, "review")),
+    // Tomorrow's Planning, which has no Note yet: "No note yet" and New note. The Agenda lists
+    // the next day whatever the time, so the row shows in every picture.
+    ("note-empty", |s| open_event(s, "planning")),
 ];
 
 /// Opens the Agenda page on the fixture Event `id`.
