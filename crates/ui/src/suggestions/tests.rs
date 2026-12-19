@@ -282,6 +282,8 @@ fn a_click_whose_read_never_lands_opens_the_agenda_at_the_next_minute() {
     state.suggestions.today_read = false;
     let (mut runtime, handle) = start(state, Vec::new(), Status::Allowed);
     click(&mut runtime, &handle, &review, Action::Open);
+    assert!(!has(&runtime, "page-agenda"), "it waits");
+    assert!(runtime.state.suggestions.pending.is_some());
     runtime.set_wall_time(SystemTime::from(now() + Duration::minutes(1)));
     runtime.frame(0.0);
     runtime.frame(1.0 / 60.0);

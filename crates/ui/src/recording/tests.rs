@@ -522,3 +522,47 @@ fn a_note_with_a_recording_offers_no_record() {
 }
 
 mod pill;
+
+#[test]
+fn a_delete_recording_that_fails_keeps_the_player_and_says_couldnt_record() {
+    let mut runtime = on_standup();
+    runtime.click(RECORD_KEY);
+    later(&mut runtime, 4);
+    runtime.click(STOP_KEY);
+    let id = standup_id(&runtime);
+    // The Note is gone behind the view's back, so deleting its Recording fails.
+    if let Err(error) = runtime.state.notes.delete(&id, now().into()) {
+        panic!("delete the Note: {error}");
+    }
+    runtime.state.shell.dialog = Some(crate::shell::OpenDialog::DeleteRecording(id));
+    redraw(&mut runtime);
+    runtime.click(crate::note::actions::DELETE_RECORDING_CONFIRM_KEY);
+    assert!(
+        has(&runtime, PLAY_KEY),
+        "the Recording stays, so does its Player"
+    );
+    assert!(has(&runtime, FAILED_KEY));
+}
+
+#[test]
+fn the_empty_states_record_makes_no_note_while_the_microphone_is_asked() {
+    let mut state = fixture::state(now());
+    let planning = event(&state, "planning");
+    state.open_event(planning.clone());
+    let mut runtime = start(state);
+    let asked = standup_id(&{
+        let mut other = on_standup();
+        other.frame(0.0);
+        other
+    });
+    runtime.state.recording.asking = Some(Target {
+        note: asked,
+        name: "Asked".into(),
+        subject: Subject::Event(planning),
+    });
+    runtime.click(EMPTY_RECORD_KEY);
+    assert!(
+        has(&runtime, EMPTY_RECORD_KEY),
+        "Planning still has no Note"
+    );
+}

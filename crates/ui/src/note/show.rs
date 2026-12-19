@@ -144,6 +144,8 @@ impl Crumble {
         // rune-migration-6: cancel the Transcript job of `id`.
         if let Err(error) = self.notes.delete(id, now) {
             eprintln!("Could not delete the Note: {error}");
+            // The Note stays, so does its Recording's Player.
+            self.show_player();
             if shown {
                 self.note.save_failed = true;
             } else {

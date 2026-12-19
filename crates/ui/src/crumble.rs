@@ -66,23 +66,22 @@ impl Crumble {
 
     /// Lets jobs and macOS's answers report through `app`, as the microphone's does. Done by
     /// [`Crumble::attach_live`] too; tests call it alone, as it reads nothing from the Mac.
-    pub fn connect(&mut self, app: &AppHandle<Crumble>) {
+    pub(crate) fn connect(&mut self, app: &AppHandle<Crumble>) {
         self.app = Some(app.clone());
     }
 
     /// Starts reading EventKit: the access, the Accounts and Calendars, and the Calendar page's
     /// Events, each waking the window when a read lands. Does nothing twice.
-    pub fn attach_live(&mut self, app: &AppHandle<Crumble>) {
+    pub fn attach_live(&mut self, app: &AppHandle<Crumble>, now: std::time::SystemTime) {
         if self.attached {
             return;
         }
         self.attached = true;
         self.connect(app);
         // Recordings a crash cut short keep what their files hold, before anything records.
-        let now = std::time::SystemTime::now().into();
         if let Err(error) = self
             .notes
-            .recover_recordings(crumble_audio::recorded_length, now)
+            .recover_recordings(crumble_audio::recorded_length, now.into())
         {
             eprintln!("Could not recover the Recordings left unfinished: {error:#}");
         }

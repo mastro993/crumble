@@ -125,7 +125,11 @@ impl Crumble {
                 });
                 self.recording.failed.take_if(|failed| failed == id);
             }
-            Err(error) => self.recording_failed(id, &format!("{error:#}")),
+            Err(error) => {
+                // The Recording stays, so its Player does.
+                self.show_player();
+                self.recording_failed(id, &format!("{error:#}"));
+            }
         }
     }
 }

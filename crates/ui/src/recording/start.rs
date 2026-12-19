@@ -121,7 +121,7 @@ impl Crumble {
     /// Makes the shown Event's Note, or takes the one it has, and records it unless a Recording
     /// runs or the Note has one: the empty state's Record, and a Suggestion's.
     pub(crate) fn record_new_note(&mut self, tx: &mut Tx) {
-        if self.recording.active.is_some() {
+        if self.recording.active.is_some() || self.recording.asking.is_some() {
             return;
         }
         self.new_note(false, tx.wall_time().into(), tx);

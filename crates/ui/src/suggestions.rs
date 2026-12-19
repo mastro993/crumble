@@ -13,7 +13,7 @@ mod sample;
 mod tests;
 
 use crate::crumble::Crumble;
-use chrono::{DateTime, Days, Local, Timelike};
+use chrono::{DateTime, Days, Local, NaiveDate, Timelike};
 use crumble_calendar::suggestions::{self, key};
 use crumble_eventkit::Access;
 use crumble_notify::{Response, Status, Suggestion};
@@ -35,6 +35,8 @@ pub(crate) struct Suggestions {
     /// Whether `today` was read, or nothing is coming, so a click can be answered. Fixtures and
     /// tests hold their Events, so it is true there.
     today_read: bool,
+    /// Whether EventKit is read, so the calendar access is known.
+    attached: bool,
     /// The keys of the Events suggested in this run.
     suggested: HashSet<String>,
     /// Whether notifications show, as last read; Settings explains a denial.
@@ -58,6 +60,7 @@ impl Default for Suggestions {
             notifier: Notifier::Silent(Status::Allowed),
             today: CalendarEvents::default(),
             today_read: true,
+            attached: false,
             suggested: HashSet::new(),
             status: Status::NotDetermined,
             pending: None,
@@ -82,6 +85,7 @@ impl Suggestions {
 
     /// Lets today's Events be read from EventKit, waking the window when a read lands.
     pub(crate) fn attach(&mut self, waker: rune::Waker) {
+        self.attached = true;
         self.today.attach(waker);
     }
 
@@ -96,10 +100,7 @@ impl Crumble {
     /// Reads today's Events in the shown Calendars, unless they are already read; `force` reads
     /// again anyway, as after EventKit reports a change.
     fn refresh_today(&mut self, now: DateTime<Local>, force: bool) {
-        let today = now.date_naive();
-        let range = (self.calendars.access() == Access::Granted)
-            .then(|| Some((today, today.checked_add_days(Days::new(1))?)))
-            .flatten();
+        let range = today_range(self.calendars.access(), self.calendars.loaded(), now);
         let ids = self.store.shown_calendar_ids(self.calendars.calendars());
         self.suggestions.today.refresh(range, ids, force);
     }
@@ -120,7 +121,8 @@ impl Crumble {
         }
         let landed = self.suggestions.today.poll();
         // With no access nothing is read, so a click is not left waiting for it.
-        if landed || (self.calendars.loaded() && self.calendars.access() != Access::Granted) {
+        let no_access = self.suggestions.attached && self.calendars.access() != Access::Granted;
+        if landed || no_access {
             self.suggestions.today_read = true;
         }
         if landed || new_minute {
@@ -159,6 +161,20 @@ impl Crumble {
     }
 }
 
+/// The dates today's Events are read for: today, once there is access and the Calendars loaded.
+/// Before that the shown Calendars are not known, and a read of none lands empty at once.
+fn today_range(
+    access: Access,
+    loaded: bool,
+    now: DateTime<Local>,
+) -> Option<(NaiveDate, NaiveDate)> {
+    if access != Access::Granted || !loaded {
+        return None;
+    }
+    let today = now.date_naive();
+    Some((today, today.checked_add_days(Days::new(1))?))
+}
+
 /// The minute of `now`, as minutes since the epoch.
 fn minute_of(now: DateTime<Local>) -> i64 {
     now.timestamp().div_euclid(60)
@@ -171,4 +187,26 @@ fn next_minute(now: DateTime<Local>) -> SystemTime {
         .and_then(|now| now.with_nanosecond(0))
         .unwrap_or(now);
     SystemTime::from(start + chrono::Duration::minutes(1))
+}
+
+#[cfg(test)]
+mod range_tests {
+    use super::*;
+    use chrono::TimeZone;
+
+    #[test]
+    fn today_is_read_only_once_there_is_access_and_the_calendars_loaded() {
+        let now = Local
+            .with_ymd_and_hms(2026, 1, 14, 11, 7, 0)
+            .single()
+            .unwrap_or_default();
+        let day = now.date_naive();
+        assert_eq!(
+            today_range(Access::Granted, true, now),
+            Some((day, day + Days::new(1)))
+        );
+        // Granted at once on attach, but the Calendars come later: a read now would hold none.
+        assert_eq!(today_range(Access::Granted, false, now), None);
+        assert_eq!(today_range(Access::Denied, true, now), None);
+    }
 }

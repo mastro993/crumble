@@ -46,7 +46,7 @@ fn run() -> anyhow::Result<()> {
 /// Starts the readers that wake the window: EventKit's observer and its reads.
 fn attach(handle: &AppHandle<Crumble>) {
     let readers = handle.clone();
-    handle.update(move |crumble, _| crumble.attach_live(&readers));
+    handle.update(move |crumble, tx| crumble.attach_live(&readers, tx.wall_time()));
 }
 
 /// The View and Go menus. Rune supplies the app menu with Quit. Previous, Next and Today act

@@ -36,8 +36,8 @@ impl Crumble {
         };
     }
 
-    /// Saves the shown Note and stops a running Recording before the app quits. The next launch
-    /// transcribes it with a local Model; a remote one waits to be asked.
+    /// Saves the shown Note and stops a running Recording before the app quits. Transcribing
+    /// it on the next launch comes with rune-migration-6.
     pub(crate) fn save_before_quit(&mut self, tx: &mut Tx) {
         self.save_note(tx.wall_time().into());
         self.stop_recording(tx.wall_time());
