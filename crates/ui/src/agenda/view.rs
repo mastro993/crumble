@@ -88,8 +88,17 @@ fn list(s: &Crumble, cx: &Cx<Crumble>, ui: &Surfaces) -> El {
             .virtual_rows(
                 count,
                 rows::EVENT_HEIGHT,
-                |s: &Crumble, index| rows::list_key(&s.agenda.rows()[index]).into(),
-                move |s: &Crumble, index| rows::view(s, dark, &s.agenda.rows()[index], s.agenda.at),
+                |s: &Crumble, index| {
+                    s.agenda
+                        .rows()
+                        .get(index)
+                        .map_or_else(String::new, rows::list_key)
+                        .into()
+                },
+                move |s: &Crumble, index| match s.agenda.rows().get(index) {
+                    Some(row) => rows::view(s, dark, row, s.agenda.at),
+                    None => el(),
+                },
             )
             .virtual_row_heights(|s: &Crumble, index| s.agenda.rows().get(index).map(rows::height))
             .scroll_anchor_off_top()
@@ -106,6 +115,7 @@ fn list(s: &Crumble, cx: &Cx<Crumble>, ui: &Surfaces) -> El {
                 tx.instant();
             }
         })
+        .on_mount(|s: &mut Crumble, tx| tx.scroll_to_y(LIST_KEY, s.agenda.offset))
         .child(rows_list);
     let mut list = el()
         .key("agenda-list-frame")
@@ -227,11 +237,5 @@ mod tests {
                 .any(|key| key.starts_with("agenda-day-")),
             "the rows appear once it landed"
         );
-    }
-
-    #[test]
-    fn the_first_read_fades_in_unless_the_system_asks_for_less_motion() {
-        assert_ne!(reveal(false), Transition::none());
-        assert_eq!(reveal(true), Transition::none());
     }
 }

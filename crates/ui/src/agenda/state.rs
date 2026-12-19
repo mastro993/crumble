@@ -50,6 +50,8 @@ pub(crate) struct AgendaPage {
     near_end: bool,
     /// Whether the list is scrolled away from its top.
     pub(crate) scrolled: bool,
+    /// How far the list is scrolled, which it is put back to when the page opens again.
+    pub(crate) offset: f32,
     /// Whether the first read landed on this poll, which fades the list in.
     revealed: bool,
     /// Whether the pointer is on the Now line, which then shows the time.
@@ -74,6 +76,7 @@ impl Default for AgendaPage {
             notes_stale: true,
             near_end: false,
             scrolled: false,
+            offset: 0.0,
             revealed: false,
             over_now: false,
             details: None,
@@ -125,9 +128,7 @@ impl AgendaPage {
         self.selected = match row {
             Row::Event(event) | Row::Current(event) => Some(Selected::Event(event.clone())),
             Row::QuickNote(listed) => self
-                .quick_notes
-                .iter()
-                .find(|note| note.id.to_string() == listed.id)
+                .rows_quick_note(&listed.id)
                 .map(|note| Selected::QuickNote(note.id.clone())),
             _ => return,
         };
@@ -144,6 +145,7 @@ impl AgendaPage {
     /// Whether the list is scrolled near its end, and whether it is away from its top, as its
     /// scroll position reports.
     pub(crate) fn scrolled_to(&mut self, offset: f32, max: f32) -> bool {
+        self.offset = offset;
         let (near_end, scrolled) = (near_end(offset, max), offset > 0.0);
         let changed = (near_end, scrolled) != (self.near_end, self.scrolled);
         (self.near_end, self.scrolled) = (near_end, scrolled);
@@ -214,19 +216,19 @@ impl AgendaPage {
         let today = now.date_naive();
         let from = self.events.span().map_or(today, |span| span.from);
         let end = !self.events.reading() && from <= horizon(today);
-        let quick: Vec<Rc<QuickNote>> = self
-            .quick_notes
-            .iter()
-            .map(|note| {
-                Rc::new(QuickNote {
-                    id: note.id.to_string(),
-                    at: note.listed_at().with_timezone(&Local),
-                    label: quick_note_label(note),
-                })
-            })
-            .collect();
-        let (events, noted) = (&self.events, &self.noted);
+        let (events, noted, quick_notes) = (&self.events, &self.noted, &self.quick_notes);
         let rows = self.rows.get_or_compute((minute_of(now), from, end), || {
+            // Read inside, so the cached rows are built again when the Quick notes change.
+            let quick: Vec<Rc<QuickNote>> = quick_notes
+                .iter()
+                .map(|note| {
+                    Rc::new(QuickNote {
+                        id: note.id.to_string(),
+                        at: note.listed_at().with_timezone(&Local),
+                        label: quick_note_label(note),
+                    })
+                })
+                .collect();
             let noted = |event: &Event| noted.contains(&event.id);
             agenda::rows(events.events(), &quick, noted, now, from, end)
         });
@@ -274,7 +276,7 @@ impl Crumble {
         Some(Color::srgb(if ui.dark { dark } else { light }))
     }
 
-    /// Selects `row`, showing its Note beside the list.
+    /// Selects `row`; the Note detail view (see the Notes page) reads the selection.
     pub(crate) fn select_agenda_row(&mut self, row: &Row) {
         self.agenda.select(row);
     }

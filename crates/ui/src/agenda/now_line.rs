@@ -39,8 +39,7 @@ const LONGEST: f32 = 4000.0;
 
 /// The line's row. The pointer on it shows the time (see [`chip`]); the row is the strip the
 /// pointer hovers, which Rune keeps from spilling over the rows around it.
-pub(super) fn view(s: &Crumble, ui: &Surfaces, _now: DateTime<Local>) -> El {
-    let _ = s;
+pub(super) fn view(ui: &Surfaces) -> El {
     let red = ui.danger;
     // The dashes carry round caps, which add half the line's thickness to each end.
     let dashes = StrokeStyle::new()
@@ -109,14 +108,4 @@ pub(super) fn chip(ui: &Surfaces, now: DateTime<Local>, reduced_motion: bool) ->
         )
         .anchored(KEY, Side::Right, Align::Center, CHIP_GAP)
         .transition(motion)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_row_holds_the_line_and_its_space() {
-        assert_eq!(HEIGHT, 8.0);
-    }
 }

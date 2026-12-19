@@ -56,3 +56,26 @@ pub(crate) fn overlay(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces, layer: &
             .build(k),
     );
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::shell::Shell;
+
+    #[test]
+    fn a_toast_goes_after_four_seconds_and_a_new_one_replaces_it() {
+        let start = SystemTime::UNIX_EPOCH + Duration::from_secs(1000);
+        let mut shell = Shell::default();
+        assert!(!shell.expire_toast(start), "no toast, nothing to drop");
+        shell.show_toast("first", start);
+        assert!(!shell.expire_toast(start + Duration::from_secs(3)));
+        shell.show_toast("second", start + Duration::from_secs(3));
+        assert!(!shell.expire_toast(start + Duration::from_secs(5)));
+        assert_eq!(
+            shell.toast.as_ref().map(|toast| toast.message),
+            Some("second")
+        );
+        assert!(shell.expire_toast(start + Duration::from_secs(7)));
+        assert!(shell.toast.is_none());
+    }
+}

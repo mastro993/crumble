@@ -271,6 +271,26 @@ fn delete_note_asks_first_and_deleting_drops_the_row() {
 }
 
 #[test]
+fn deleting_a_quick_note_drops_its_row() {
+    let mut runtime = agenda();
+    let note_cards = |runtime: &Runtime<Crumble>| -> Vec<String> {
+        labels(runtime)
+            .into_iter()
+            .map(|(key, _)| key)
+            .filter(|key| key.starts_with("agenda-note-") && key.ends_with("/card"))
+            .collect()
+    };
+    let before = note_cards(&runtime);
+    assert_eq!(before.len(), 2, "both Quick notes are listed");
+    secondary_click(&mut runtime, &before[0]);
+    click(&mut runtime, "agenda-delete-note-item");
+    click(&mut runtime, "agenda-delete-note-confirm");
+    let after = note_cards(&runtime);
+    assert_eq!(after.len(), 1, "the deleted Quick note's row is gone");
+    assert!(!after.contains(&before[0]));
+}
+
+#[test]
 fn the_sidebar_slides_over_220_ms_and_at_once_under_reduced_motion() {
     let mut runtime = agenda();
     let open = width_of(&runtime, "sidebar");
@@ -401,4 +421,29 @@ fn hovering_the_now_line_shows_the_time_with_seconds_in_a_chip() {
         !has(&runtime, "agenda-now-time"),
         "and goes with the pointer"
     );
+}
+
+#[test]
+fn the_list_reopens_where_it_was_left() {
+    let mut runtime = draw_in(fixture_agenda(), (1180.0, 360.0), false);
+    let (x, y) = center(&runtime, "agenda-list");
+    runtime.pointer_move(x, y);
+    runtime.wheel(x, y, -300.0);
+    frames(&mut runtime, 0.5);
+    let left_at = runtime
+        .scroll_offset_f64("agenda-list")
+        .map_or(0.0, |(_, y)| y);
+    assert!(left_at > 0.0, "the list scrolled");
+    click(&mut runtime, "nav-calendar");
+    frames(&mut runtime, 0.3);
+    click(&mut runtime, "nav-agenda");
+    frames(&mut runtime, 0.5);
+    let back_at = runtime
+        .scroll_offset_f64("agenda-list")
+        .map_or(0.0, |(_, y)| y);
+    assert!(
+        (back_at - left_at).abs() < 1.0,
+        "left at {left_at}, back at {back_at}"
+    );
+    assert!(has(&runtime, "agenda-top"), "still away from the top");
 }

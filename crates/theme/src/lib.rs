@@ -58,8 +58,6 @@ pub mod sidebar {
     pub const ROW_PADDING: f32 = 8.0;
     /// Corner radius of a row's selection fill.
     pub const RADIUS: f32 = 8.0;
-    /// Size of a section title or a small heading.
-    pub const DETAIL_SIZE: f32 = 12.0;
 }
 
 /// The page panel's shadow over the header and rail: a soft wide blur and a tighter one

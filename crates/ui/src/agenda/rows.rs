@@ -91,7 +91,7 @@ pub(super) fn view(s: &Crumble, dark: bool, row: &Row, now: DateTime<Local>) -> 
                 .pt(16.0),
             DAY_HEIGHT,
         ),
-        Row::Now => now_line::view(s, ui, now),
+        Row::Now => now_line::view(ui),
         Row::NothingLeft => placed(
             text("No more events today")
                 .font(k.ty.text_xsmall)
