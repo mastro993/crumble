@@ -2,7 +2,7 @@
 //! Wednesday 2026-01-14: the Standup has a Note titled "Standup notes", tomorrow's Planning has
 //! none, and two Quick notes are listed.
 
-use super::{click, has, label_of, labels, render};
+use super::{click, has, label_of, labels, render, shows};
 use crumble_ui::Crumble;
 use rune::{Key, KeyEvent, Mods, Runtime};
 
@@ -22,16 +22,6 @@ fn quick_rows(runtime: &Runtime<Crumble>) -> Vec<String> {
         .filter(|(key, _)| key.starts_with("agenda-note-") && key.ends_with("/card"))
         .map(|(key, _)| key)
         .collect()
-}
-
-/// Whether some element draws `needle` in its text.
-fn shows(runtime: &Runtime<Crumble>, needle: &str) -> bool {
-    runtime.elements().into_iter().any(|element| {
-        element
-            .text
-            .as_deref()
-            .is_some_and(|text| text.contains(needle))
-    })
 }
 
 fn type_text(runtime: &mut Runtime<Crumble>, text: &str) {

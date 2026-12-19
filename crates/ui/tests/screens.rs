@@ -135,14 +135,34 @@ fn the_calendar_week_scene_places_events_and_opens_at_eight() {
     assert!(labels.iter().any(|(key, _)| key == "calendar-title"));
 }
 
-/// The edges `[left, top, right, bottom]` of the element keyed `key`, in window points.
+/// The edges `[left, top, right, bottom]` of the element keyed `key`, in window points, unless
+/// it is on its way out.
 fn bounds(runtime: &Runtime<Crumble>, key: &str) -> Option<[f64; 4]> {
     let element = runtime
         .elements()
         .into_iter()
-        .find(|e| e.key.as_deref() == Some(key))?;
+        .find(|e| e.key.as_deref() == Some(key) && !e.exiting)?;
     let [x, y, w, h] = element.rect.map(f64::from);
     Some([x, y, x + w, y + h])
+}
+
+/// Whether the element keyed `key` is selected, as an Agenda row is.
+fn is_selected(runtime: &Runtime<Crumble>, key: &str) -> bool {
+    runtime
+        .accessibility_tree()
+        .nodes
+        .iter()
+        .any(|(_, node)| node.author_id() == Some(key) && node.is_selected() == Some(true))
+}
+
+/// Whether some element draws `needle` in its text.
+fn shows(runtime: &Runtime<Crumble>, needle: &str) -> bool {
+    runtime.elements().into_iter().any(|element| {
+        element
+            .text
+            .as_deref()
+            .is_some_and(|text| text.contains(needle))
+    })
 }
 
 /// The pointer moved onto the middle of the element keyed `key` as drawn, then a press and

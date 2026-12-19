@@ -2,7 +2,7 @@
 //! Design review is In progress (10:00 to 11:30), Lunch and Quick sync are still to come, the
 //! Standup has a Note, and Planning is tomorrow.
 
-use super::{click, has, label_of, labels, now, render};
+use super::{bounds, click, has, is_selected, label_of, labels, now, render};
 use crumble_eventkit::{Event, When};
 use crumble_ui::{Crumble, SIZE, fixture, spec};
 use rune::{App, Env, Key, KeyEvent, Mods, Runtime};
@@ -15,16 +15,6 @@ fn center(runtime: &Runtime<Crumble>, key: &str) -> (f32, f32) {
         Some(point) => point,
         None => panic!("nothing keyed {key}"),
     }
-}
-
-/// The `(x0, y0, x1, y1)` of the element keyed `key`, in window points.
-fn bounds(runtime: &Runtime<Crumble>, key: &str) -> Option<(f64, f64, f64, f64)> {
-    let element = runtime
-        .elements()
-        .into_iter()
-        .find(|element| element.key.as_deref() == Some(key) && !element.exiting)?;
-    let [x, y, w, h] = element.rect.map(f64::from);
-    Some((x, y, x + w, y + h))
 }
 
 /// Draws frames a sixtieth of a second apart for `seconds`.
@@ -76,16 +66,8 @@ fn focused(runtime: &Runtime<Crumble>) -> Option<String> {
         .and_then(|element| element.key)
 }
 
-fn is_selected(runtime: &Runtime<Crumble>, key: &str) -> bool {
-    runtime
-        .accessibility_tree()
-        .nodes
-        .iter()
-        .any(|(_, node)| node.author_id() == Some(key) && node.is_selected() == Some(true))
-}
-
 fn width_of(runtime: &Runtime<Crumble>, key: &str) -> f64 {
-    bounds(runtime, key).map_or(0.0, |b| b.2 - b.0)
+    bounds(runtime, key).map_or(0.0, |b| b[2] - b[0])
 }
 
 fn grip_value(runtime: &Runtime<Crumble>) -> Option<f64> {
@@ -138,7 +120,7 @@ fn the_now_line_sits_above_the_event_in_progress_which_says_what_is_left() {
     ) else {
         panic!("the Now line and the In progress card are both drawn");
     };
-    assert!(now_line.3 <= card.1 + 0.5, "the line is above the card");
+    assert!(now_line[3] <= card[1] + 0.5, "the line is above the card");
     let (Some(passed), Some(card)) = (
         bounds(&runtime, "agenda-event-review/passed"),
         bounds(&runtime, "agenda-event-review/card"),
@@ -146,7 +128,7 @@ fn the_now_line_sits_above_the_event_in_progress_which_says_what_is_left() {
         panic!("the card fills as far as the Event has gone");
     };
     // 67 of the Event's 90 minutes have passed.
-    let share = (passed.2 - passed.0) / (card.2 - card.0);
+    let share = (passed[2] - passed[0]) / (card[2] - card[0]);
     assert!((share - 67.0 / 90.0).abs() < 0.01, "{share}");
     let tree = runtime.accessibility_tree();
     let left = tree
