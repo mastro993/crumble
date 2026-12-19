@@ -27,8 +27,6 @@ const STAR_SIZE: f32 = 12.0;
 const DOT_SIZE: f32 = 5.0;
 /// How many dots a score has.
 const DOTS: u8 = 5;
-/// Strength of the hairline between rows, a step fainter than the card's edge.
-const HAIRLINE_ALPHA: f32 = 0.5;
 
 /// A row's parts, before it is drawn.
 struct Parts {
@@ -298,7 +296,7 @@ fn frame(parts: Parts, k: &Kit, ui: &Surfaces, place: Place) -> El {
         .corners([above, above, below, below])
         .border_sides(edge, ui.edge);
     if !place.first {
-        card = card.child(el().w_full().h(1.0).fill(ui.edge.alpha(HAIRLINE_ALPHA)));
+        card = card.child(el().w_full().h(1.0).fill(ui.divider()));
     }
     card.child(content)
 }

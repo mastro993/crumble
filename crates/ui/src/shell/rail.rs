@@ -8,8 +8,9 @@ use crumble_theme::Surfaces;
 use crumble_theme::rail::{BUTTON_SIZE, GAP, ICON_SIZE, RADIUS, WIDTH};
 use rune::{El, Icon, Side, col, el, icon, row};
 
-/// Strength of the ink over a rail button while it is pressed, a step past the hover fill.
-const PRESS_ALPHA: f32 = 0.15;
+/// Share of the secondary ink's strength over a rail button while it is pressed, a step past
+/// the hover fill.
+const PRESS_SHARE: f32 = 0.15;
 /// How wide the hairline over the Calendars button is.
 const HAIRLINE_WIDTH: f32 = 20.0;
 
@@ -47,7 +48,7 @@ fn button_frame(ui: &Surfaces, selected: bool) -> El {
         .center()
         .radius(RADIUS)
         .hover(ui.fill)
-        .press(ui.muted.alpha(PRESS_ALPHA));
+        .press(ui.muted.alpha(ui.muted.a * PRESS_SHARE));
     if selected {
         button.fill(ui.fill)
     } else {

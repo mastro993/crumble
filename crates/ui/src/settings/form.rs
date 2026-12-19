@@ -16,8 +16,6 @@ pub(crate) const GROUP_GAP: f32 = 44.0;
 pub(crate) const HEADING_GAP: f32 = 16.0;
 /// Space between a card's edge and a row's content, above and below.
 pub(crate) const ROW_PADDING: f32 = 14.0;
-/// Strength of the hairline between rows, a step fainter than the card's edge.
-const ROW_HAIRLINE_ALPHA: f32 = 0.5;
 /// A card's corner radius.
 pub(crate) const CARD_RADIUS: f32 = 12.0;
 /// Width of a text field or select in a row.
@@ -34,7 +32,7 @@ pub(crate) fn card(ui: &Surfaces, key: impl Into<String>, rows: Vec<El>) -> El {
         .clip_rounded(CARD_RADIUS);
     for (index, row) in rows.into_iter().enumerate() {
         if index > 0 {
-            card = card.child(el().w_full().h(1.0).fill(ui.edge.alpha(ROW_HAIRLINE_ALPHA)));
+            card = card.child(el().w_full().h(1.0).fill(ui.divider()));
         }
         card = card.child(row);
     }

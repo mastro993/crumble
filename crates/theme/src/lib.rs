@@ -121,6 +121,12 @@ impl Surfaces {
         self.muted.alpha(self.muted.a * 0.76)
     }
 
+    /// The line between a card's rows: the ink at 6% (8% in dark mode), as faint as the card's
+    /// edge, so the card still reads as one piece.
+    pub fn divider(&self) -> Color {
+        self.ink.alpha(if self.dark { 0.08 } else { 0.06 })
+    }
+
     /// A second-level column, such as the Agenda list and the Settings sidebar: the shell color
     /// over the page at 35%, so the column sits between them, nearer the page.
     pub fn column(&self) -> Color {
@@ -250,6 +256,21 @@ mod tests {
                 "dark={dark}"
             );
             assert!((column - s.page.luminance()).abs() < (column - s.shell.luminance()).abs());
+        }
+    }
+
+    #[test]
+    fn the_line_between_rows_is_as_faint_as_a_cards_edge() {
+        for dark in [false, true] {
+            let s = surfaces(dark);
+            let line = s.divider();
+            assert!(
+                line.a <= 0.08,
+                "dark={dark}: the ink at {:.0}%",
+                line.a * 100.0
+            );
+            let ratio = contrast(line, s.card);
+            assert!(ratio < 1.25, "dark={dark}: {ratio:.2} on the card");
         }
     }
 
