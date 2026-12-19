@@ -53,7 +53,7 @@ pub(crate) struct AgendaPage {
     /// How far the list is scrolled, which it is put back to when the page opens again.
     pub(crate) offset: f32,
     /// Whether the first read landed on this poll, which fades the list in.
-    revealed: bool,
+    pub(super) revealed: bool,
     /// Whether the pointer is on the Now line, which then shows the time.
     pub(crate) over_now: bool,
     /// The box of the selected Event that is open, if any.
@@ -285,7 +285,11 @@ impl Crumble {
     /// the shown Calendars or an EventKit change, and further back near the end of the list.
     /// True when something drawn changed.
     pub(crate) fn poll_agenda(&mut self, now: DateTime<Local>, tx: &mut Tx) -> bool {
+        let was_pending = self.agenda.events.first_read_pending();
         let mut changed = self.agenda.events.poll();
+        if was_pending && !self.agenda.events.first_read_pending() {
+            self.agenda.revealed = true;
+        }
         if self.shell.route != Route::Agenda {
             // Off the page nothing is under the pointer.
             self.agenda.over_now = false;
@@ -299,13 +303,9 @@ impl Crumble {
         }
         let ids = self.store.shown_calendar_ids(self.calendars.calendars());
         let wants_more = self.agenda.shown.len() < MIN_ROWS || self.agenda.near_end;
-        let was_pending = self.agenda.events.first_read_pending();
         self.agenda
             .events
             .read_next(now.date_naive(), ids, wants_more);
-        if was_pending && !self.agenda.events.first_read_pending() {
-            self.agenda.revealed = true;
-        }
         if changed || self.agenda.notes_stale || self.agenda.notes_read != Some(minute_of(now)) {
             self.agenda.read_notes(&mut self.notes, now);
         }

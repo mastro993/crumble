@@ -282,6 +282,8 @@ fn deleting_a_quick_note_drops_its_row() {
     };
     let before = note_cards(&runtime);
     assert_eq!(before.len(), 2, "both Quick notes are listed");
+    click(&mut runtime, &before[0]);
+    assert!(is_selected(&runtime, &before[0]));
     secondary_click(&mut runtime, &before[0]);
     click(&mut runtime, "agenda-delete-note-item");
     click(&mut runtime, "agenda-delete-note-confirm");

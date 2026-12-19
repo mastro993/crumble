@@ -20,6 +20,8 @@ use std::time::SystemTime;
 
 /// Key of the list's rows, inside the scrolling viewport.
 const ROWS_KEY: &str = "agenda-rows";
+/// Key of the list while the first read is pending.
+const PENDING_KEY: &str = "agenda-rows-pending";
 /// Key of the button that scrolls the list back to its top.
 pub(crate) const TOP_KEY: &str = "agenda-top";
 /// Key of the sidebar toggle in the header.
@@ -82,9 +84,12 @@ fn list(s: &Crumble, cx: &Cx<Crumble>, ui: &Surfaces) -> El {
     }
     let dark = ui.dark;
     let count = s.agenda.rows().len();
-    let mut rows_list = col().key(ROWS_KEY).growth(GrowthSpec::default());
+    // The list under another key until the first read lands, so it mounts then and its
+    // transition plays.
+    let mut rows_list = col().key(PENDING_KEY).growth(GrowthSpec::default());
     if !s.agenda.events.first_read_pending() {
         rows_list = rows_list
+            .key(ROWS_KEY)
             .virtual_rows(
                 count,
                 rows::EVENT_HEIGHT,
@@ -211,6 +216,7 @@ mod tests {
         let mut runtime = App::new(crate::spec())
             .with_state(state)
             .headless_runtime(crate::SIZE, Env::new(false, 1.0));
+        runtime.set_wall_time(std::time::SystemTime::from(chrono::Local::now()));
         runtime.frame(0.0);
         runtime.frame(1.0 / 60.0);
         runtime
@@ -226,7 +232,10 @@ mod tests {
         let mut waiting = fixture::state(now);
         waiting.agenda.events = AgendaEvents::default();
         let keys = drawn(waiting);
-        assert!(keys.iter().any(|key| key == ROWS_KEY), "the list is there");
+        assert!(
+            keys.iter().any(|key| key == PENDING_KEY),
+            "the list is there"
+        );
         assert!(
             !keys.iter().any(|key| key.starts_with("agenda-day-")),
             "with no rows while the first read is pending"
@@ -237,5 +246,38 @@ mod tests {
                 .any(|key| key.starts_with("agenda-day-")),
             "the rows appear once it landed"
         );
+    }
+
+    #[test]
+    fn the_rows_fade_in_when_the_first_read_lands() {
+        let now = chrono::Local::now();
+        let mut waiting = fixture::state(now);
+        let landed = std::mem::take(&mut waiting.agenda.events);
+        waiting.shell.navigate(crate::route::Route::Agenda);
+        let mut runtime = App::new(crate::spec())
+            .with_state(waiting)
+            .headless_runtime(crate::SIZE, Env::new(false, 1.0));
+        runtime.set_wall_time(std::time::SystemTime::from(now));
+        runtime.frame(0.0);
+        runtime.frame(1.0 / 60.0);
+        let opacity = |runtime: &rune::Runtime<Crumble>| {
+            runtime
+                .elements()
+                .into_iter()
+                .find(|element| element.key.as_deref() == Some(ROWS_KEY))
+                .map(|element| element.opacity)
+        };
+        assert_eq!(opacity(&runtime), None, "no rows while the read is pending");
+
+        // The read lands.
+        runtime.state.agenda.events = landed;
+        runtime.state.agenda.revealed = true;
+        runtime.frame(1.0 / 60.0);
+        let first = opacity(&runtime);
+        assert!(first.is_some_and(|o| o < 1.0), "fading in: {first:?}");
+        for _ in 0..60 {
+            runtime.frame(1.0 / 60.0);
+        }
+        assert_eq!(opacity(&runtime), Some(1.0), "settled");
     }
 }
