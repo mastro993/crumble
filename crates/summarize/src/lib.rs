@@ -2,7 +2,7 @@
 //! Models through a small Swift bridge, or a [`Remote`] Provider's Model, such as Anthropic's,
 //! Google Gemini's, or one on an OpenAI-compatible server such as Ollama or LM Studio (ADRs 0007
 //! and 0011). Each is a [`Summarizer`]; `crumble-remote` names its
-//! [`Provider`](crumble_remote::Provider) and how to reach it. No GPUI.
+//! [`Provider`](crumble_remote::Provider) and how to reach it. No Rune.
 
 mod apple;
 mod chunk;

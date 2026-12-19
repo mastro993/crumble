@@ -1,6 +1,6 @@
 # crumble
 
-Native desktop app built with [GPUI](https://www.gpui.rs/) and [GPUI Kit](https://crates.io/crates/gpui-kit).
+Native desktop app built on [Rune](https://github.com/anomalyco/rune) and rune-kit ([ADR 0012](docs/adr/0012-ui-on-rune.md)).
 
 ## Run
 
@@ -19,7 +19,7 @@ CRUMBLE_SIGNING_IDENTITY = "Apple Development: Your Name (TEAMID)"
 
 ## Architecture
 
-Crumble is split into small crates on one line: whether code needs GPUI. Domain logic lives in crates without GPUI, so it is tested without building the UI, and `crumble-ui` holds the views. [ADR 0002](docs/adr/0002-crates-split-on-gpui-boundary.md) records the decision and [AGENTS.md](AGENTS.md) the rules for where code goes. [Native architecture](docs/architecture/native.md) describes behavior and which crate owns it, and [CONTEXT.md](CONTEXT.md) defines the domain terms.
+Crumble is split into small crates on one line: whether code needs Rune. Domain logic lives in crates with no Rune, so it is tested without building the UI, and `crumble-ui` holds the window state and its views. [ADR 0002](docs/adr/0002-crates-split-on-gpui-boundary.md) records the split, [ADR 0012](docs/adr/0012-ui-on-rune.md) the move to Rune, and [AGENTS.md](AGENTS.md) the rules for where code goes. [Native architecture](docs/architecture/native.md) describes behavior and which crate owns it, and [CONTEXT.md](CONTEXT.md) defines the domain terms.
 
 ## Build and verify
 

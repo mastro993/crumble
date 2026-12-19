@@ -3,7 +3,7 @@
 //! like and which jobs it does, the [`ping`] that checks a key, and the HTTP that Summaries
 //! (ADR 0007), Transcripts (ADR 0008) and Settings (ADR 0011) share. An API key goes only into
 //! its request's header: never into an error, a log, or anything else this crate returns.
-//! No GPUI.
+//! No Rune.
 
 mod address;
 mod http;

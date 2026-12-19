@@ -3,7 +3,7 @@
 //! transcribe.cpp in a worker process (ADR 0010), or a remote Provider's Model, through the API
 //! its `crumble_remote::Speech` names (ADRs 0008 and 0011). Each is a [`Transcriber`]. Each
 //! track is transcribed on its own, so the track labels the speech: the microphone is the user,
-//! the Mac's sound is the others on the call. No GPUI.
+//! the Mac's sound is the others on the call. No Rune.
 
 mod adts;
 mod apple;

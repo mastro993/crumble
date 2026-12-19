@@ -1,6 +1,6 @@
 # Build timings
 
-Dev-build times before and after the crate split in [ADR 0002](../adr/0002-crates-split-on-gpui-boundary.md). "After" is the top of the whole stack, so it also includes the move from `settings.json` to the Diesel/SQLite store ([ADR 0003](../adr/0003-app-state-in-sqlite-via-diesel.md)) and Diesel's dependencies; the numbers compare the two states of the code, not the crate split in isolation. The split is justified by testability and enforced boundaries, not speed; these numbers check that it does not make builds slower and show what re-enabling `incremental` would buy.
+Dev-build times before and after the crate split in [ADR 0002](../adr/0002-crates-split-on-gpui-boundary.md), measured before the UI moved to Rune ([ADR 0012](../adr/0012-ui-on-rune.md)); they are due to be measured again on the Rune build. "After" is the top of the whole stack, so it also includes the move from `settings.json` to the Diesel/SQLite store ([ADR 0003](../adr/0003-app-state-in-sqlite-via-diesel.md)) and Diesel's dependencies; the numbers compare the two states of the code, not the crate split in isolation. The split is justified by testability and enforced boundaries, not speed; these numbers check that it does not make builds slower and show what re-enabling `incremental` would buy.
 
 ## Machine
 
@@ -51,7 +51,7 @@ Disk use of `target`, each mode in its own target directory (see Protocol):
 
 The domain test loops got fast, and nothing else moved much:
 
-- **Faster**: Period tests (E) dropped from 2.45 s to 0.73 s, and store tests (F) run in about 1 s, because neither builds GPUI or `crumble-ui` any more. This is the payoff the split was for.
+- **Faster**: Period tests (E) dropped from 2.45 s to 0.73 s, and store tests (F) run in about 1 s, because neither builds the UI framework or `crumble-ui` any more. This is the payoff the split was for.
 - **Slightly faster**: a view edit (B) rebuilds a smaller `crumble-ui`, 2.34 s to 2.08 s.
 - **Unchanged**: a logic edit that rebuilds the app (C) or the test binaries (D) costs the same with incremental off. Every domain crate sits upstream of `crumble-ui`: `crumble-calendar` feeds both `crumble-store` and `crumble-sync`, which Cargo compiles in parallel, and both feed `crumble-ui` and then `crumble`. So an edit in `crumble-calendar` now recompiles it, then the slower of `crumble-store` and `crumble-sync`, then `crumble-ui`, before relinking the app, where before only `crumble-ui` recompiled. That longer critical path, which now also includes the new Diesel store, costs about what the smaller `crumble-ui` saves.
 - **Slower with incremental on**: C and D lost most of what incremental used to save (1.77 s to 2.11 s, 1.63 s to 2.20 s). Incremental reuses work inside a crate; before the split the whole edit sat in one crate that it could mostly reuse, and now each crate on the critical path pays its own fixed cost on every edit.
@@ -59,7 +59,7 @@ The domain test loops got fast, and nothing else moved much:
 
 ### Recommendation on `incremental`
 
-Keep `incremental = false`. Before the split, turning it on saved about 0.5 s on every edit loop; now it saves 0.33 s on a view edit (B), 0.25 s on a logic edit (C), and nothing on D, E or F, where the difference is within noise. In exchange `target` grows: 0.2 GB more after building the app and tests (1.9 GB to 2.1 GB), 0.4 GB more after six edits, and it keeps growing with each edited build until `cargo clean`, while the incremental-off directory stays flat. Clean builds are not affected: Cargo uses incremental only for workspace members and path dependencies, not for the 600-odd crates.io and git units that dominate a clean build, and the single incremental-on clean build (88.70 s) came out no slower than the default. The `gpui-mcp` patch of `gpui-pre` is a git dependency, so incremental does not apply to it either way, and `--features mcp` builds behave the same. Switching back is a one-line change to `[profile.dev]` if view editing becomes the loop that matters; it needs separate approval.
+Keep `incremental = false`. Before the split, turning it on saved about 0.5 s on every edit loop; now it saves 0.33 s on a view edit (B), 0.25 s on a logic edit (C), and nothing on D, E or F, where the difference is within noise. In exchange `target` grows: 0.2 GB more after building the app and tests (1.9 GB to 2.1 GB), 0.4 GB more after six edits, and it keeps growing with each edited build until `cargo clean`, while the incremental-off directory stays flat. Clean builds are not affected: Cargo uses incremental only for workspace members and path dependencies, not for the 600-odd crates.io and git units that dominate a clean build, and the single incremental-on clean build (88.70 s) came out no slower than the default. Rune is a git dependency, so incremental does not apply to it either way. Switching back is a one-line change to `[profile.dev]` if view editing becomes the loop that matters; it needs separate approval.
 
 ### Raw numbers
 
@@ -92,7 +92,7 @@ Each scenario edits a source file so that it really changes, then times one Carg
 - **B. View edit**: probe `crates/ui/src/native_view/shell.rs` (the app shell view), then `cargo build -p crumble --locked`.
 - **C. Logic edit**: probe the file holding Period math and today, then `cargo build -p crumble --locked`. At the baseline it was `crates/ui/src/native_view/calendar/period.rs`; it is now `crates/calendar/src/period.rs`.
 - **D. Test build after a logic edit**: the C probe, then `cargo test --workspace --locked --no-run`.
-- **E. Pure-logic test loop**: the C probe, then the Period tests alone. At the baseline they compiled inside the GPUI crate: `cargo test -p crumble-ui --locked --lib -- period`. They now run in their own crate: `cargo test -p crumble-calendar --locked -- period`.
+- **E. Pure-logic test loop**: the C probe, then the Period tests alone. At the baseline they compiled inside `crumble-ui`: `cargo test -p crumble-ui --locked --lib -- period`. They now run in their own crate: `cargo test -p crumble-calendar --locked -- period`.
 - **F. Store test loop** (added after the split): probe `crates/store/src/account_color.rs`, then `cargo test -p crumble-store --locked`.
 - **Disk use** (added after the split, outside the script): for each mode, a fresh `CARGO_TARGET_DIR`, then `cargo build --workspace --locked`, `cargo test --workspace --locked --no-run`, and six C probes each followed by `cargo build -p crumble --locked` and the same test build, with `du -sh` after each step. Separate directories keep one mode's artifacts out of the other's number.
 

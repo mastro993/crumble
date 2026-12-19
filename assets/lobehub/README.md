@@ -19,7 +19,7 @@ https://unpkg.com/@lobehub/icons-static-svg@1.97.0/icons/<slug>.svg
 | `deepseek.svg` | `deepseek-color` | color | `deba5f98a5c1796e20fcac3149bcd7eb8a32f0bdd04d048819400b1f28bd1439` |
 | `xai.svg` | `xai` | mono | `89eb7de9f0d02a41cfecd9109e253d7fd3529e27467dee4254faa67f3ac21451` |
 
-A mono file draws with `fill="currentColor"`, so GPUI's `svg()` tints it with the text color like the icons in `assets/hugeicons/`. A color file keeps its own colors and needs `img()`, because `svg()` keeps only the alpha. OpenRouter uses the mono file because its color one is lime, which is hard to see on a light background.
+`crates/ui/src/providers/logo.rs` draws every logo the same way, as a Rune `Icon` through `icon(..).color(ink)`. A mono file draws with `fill="currentColor"`, so Rune draws it as a mask tinted with that ink, like the icons in `assets/hugeicons/`. A color file names its own colors and gradients, so Rune rasterizes it in those colors and ignores the ink. OpenRouter uses the mono file because its color one is lime, which is hard to see on a light background.
 
 The edits made to each download:
 
