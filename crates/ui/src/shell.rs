@@ -32,7 +32,7 @@ impl Default for Shell {
 }
 
 /// A sidebar pane: 240 to 480 pt, never collapsed by dragging.
-pub(crate) fn sidebar_pane(width: f32) -> PaneState {
+fn sidebar_pane(width: f32) -> PaneState {
     PaneState::new(width)
         .range(240.0, 480.0)
         .auto_collapse(false)
