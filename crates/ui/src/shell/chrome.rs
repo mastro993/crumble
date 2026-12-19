@@ -147,7 +147,7 @@ fn title_only(route: &Route, ui: &Surfaces) -> El {
         .child(
             text(route.title())
                 .key("page-title")
-                .font(kit(ui.dark).ty.body_medium)
+                .font(crumble_theme::PAGE_TITLE)
                 .color(ui.ink),
         );
     if route.scrolls_itself() {

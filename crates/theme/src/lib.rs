@@ -1,6 +1,6 @@
 //! Crumble's colors and dimensions, and the rune-kit [`Kit`] built from them (ADR 0012).
 
-use rune::{Color, Shadow};
+use rune::{Color, Shadow, TextStyle};
 use rune_kit::{Kit, PaletteFocus, PaletteSeed};
 use std::sync::OnceLock;
 
@@ -10,6 +10,9 @@ pub const HEADER_HEIGHT: f32 = 42.0;
 /// Horizontal padding of the main column, shared by the header and the page so their
 /// edges line up.
 pub const CONTENT_PADDING: f32 = 24.0;
+
+/// A page's title, as on the pages that show only their title: 20 pt on a 28 pt line.
+pub const PAGE_TITLE: TextStyle = TextStyle::new(20.0, 400.0).lh(28.0);
 
 /// Corner radius of large content surfaces such as the Calendar grids and the page panel.
 pub const SURFACE_RADIUS: f32 = 12.0;
