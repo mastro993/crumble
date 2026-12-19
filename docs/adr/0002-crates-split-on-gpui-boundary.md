@@ -1,5 +1,7 @@
 # Crates split on the GPUI boundary
 
+Superseded in part by [ADR 0012](0012-ui-on-rune.md): the line is now whether code needs Rune, `crumble-sync` is plain types on `rune-core` instead of GPUI entities, `crumble-theme` builds rune-kit's `Kit`, and "Abstract the executor so sync needs no GPUI" no longer applies.
+
 `crumble-ui` holds the views together with everything else Crumble does without EventKit: Period math, Event placement, Agenda planning, Account rules, and the file that keeps state across restarts. Its pure tests compile against GPUI, and nothing stops a view from doing IO or applying a domain rule inline. We split code into crates on one question: does it need GPUI? Code that does not moves into domain crates, and `crumble-ui` keeps the views, their short-lived presentation state, and presentation-only pure helpers. The target layout:
 
 - `crumble-calendar`: time and Period math, Event placement, and Agenda planning. No GPUI, no IO.
