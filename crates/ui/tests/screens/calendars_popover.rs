@@ -2,7 +2,7 @@
 
 use super::{has, label_of, labels, render};
 use crumble_ui::Crumble;
-use rune::Runtime;
+use rune::{Key, Runtime};
 
 /// Frames to run after a pointer move, past the hover delay.
 fn rest(runtime: &mut Runtime<Crumble>, seconds: f64) {
@@ -322,4 +322,60 @@ fn a_popover_the_pointer_opened_survives_the_actions_of_its_row_menu() {
     runtime.click("account-menu-down");
     rest(&mut runtime, 0.4);
     assert!(has(&runtime, "calendars-popover-body"));
+}
+
+/// A right click on the element keyed `key`, then frames past the menu's opening.
+fn secondary_click(runtime: &mut Runtime<Crumble>, key: &str) {
+    let (x, y) = at(runtime, key);
+    runtime.pointer_move(x, y);
+    runtime.frame(1.0 / 60.0);
+    runtime.secondary_down(x, y);
+    runtime.secondary_up(x, y);
+    rest(runtime, 0.05);
+}
+
+/// The key of the element that has keyboard focus.
+fn focused(runtime: &Runtime<Crumble>) -> Option<String> {
+    (runtime.elements().into_iter())
+        .find(|element| element.focused)
+        .and_then(|element| element.key)
+}
+
+#[test]
+fn an_agenda_row_menu_closes_the_popover_and_a_click_on_the_rail_closes_the_menu() {
+    let mut runtime = render("agenda");
+    runtime.click("nav-calendars");
+    assert!(has(&runtime, "calendars-popover-body"));
+    secondary_click(&mut runtime, "agenda-event-standup/card");
+    assert!(has(&runtime, "agenda-open-folder"), "the row menu opened");
+    assert!(
+        !has(&runtime, "calendars-popover-body"),
+        "the popover closed"
+    );
+    // The menu takes the press outside it, as a macOS menu does.
+    runtime.click("nav-calendars");
+    assert!(!has(&runtime, "agenda-open-folder"));
+}
+
+#[test]
+fn the_note_actions_menu_opened_from_the_keyboard_closes_the_popover() {
+    let mut runtime = render("note");
+    runtime.click("nav-calendars");
+    assert!(has(&runtime, "calendars-popover-body"));
+    let mut reached = false;
+    for _ in 0..60 {
+        press(&mut runtime, Key::Tab);
+        if focused(&runtime).as_deref() == Some("note-actions-button") {
+            reached = true;
+            break;
+        }
+    }
+    assert!(reached, "Tab leaves the popover for the Note's actions");
+    assert!(has(&runtime, "calendars-popover-body"), "still pinned open");
+    press(&mut runtime, Key::Enter);
+    assert!(has(&runtime, "note-delete"), "the menu opened");
+    assert!(
+        !has(&runtime, "calendars-popover-body"),
+        "the popover closed"
+    );
 }
