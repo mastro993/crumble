@@ -4,7 +4,8 @@
 use crate::crumble::Crumble;
 use chrono::{DateTime, Duration, Local, NaiveDate, NaiveTime, TimeZone};
 use crumble_eventkit::{Access, Account, Calendar, Event, Provider, When};
-use crumble_store::Store;
+use crumble_notify::Status;
+use crumble_store::{AccountColor, Store};
 use crumble_sync::{CalendarEvents, CalendarSync};
 
 /// A window with made-up Calendars and a week of Events around `now`, on the Home page, with no
@@ -22,6 +23,13 @@ pub fn state(now: DateTime<Local>) -> Crumble {
         Store::in_memory(),
         CalendarSync::fixture(Access::Granted, accounts, calendars),
     );
+    // A saved Alias and Color, so Settings and the popover show both.
+    crumble.store.set_account_alias("work", "Day job", "Work");
+    crumble
+        .store
+        .set_account_color("home", AccountColor::PALETTE[2]);
+    crumble.sync_alias_fields();
+    crumble.settings.notifications = Some(Status::Allowed);
     crumble.calendar.focused = now.date_naive();
     crumble.calendar.events = CalendarEvents::fixture(events(now.date_naive()));
     crumble

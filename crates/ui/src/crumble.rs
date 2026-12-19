@@ -2,6 +2,7 @@
 //! area, each with one owner.
 
 use crate::calendar::CalendarPage;
+use crate::settings::SettingsPage;
 use crate::shell::Shell;
 use crumble_eventkit::Access;
 use crumble_store::Store;
@@ -17,6 +18,7 @@ pub struct Crumble {
     pub(crate) calendars: CalendarSync,
     pub(crate) shell: Shell,
     pub(crate) calendar: CalendarPage,
+    pub(crate) settings: SettingsPage,
     /// Whether [`Crumble::attach_live`] ran.
     attached: bool,
 }
@@ -29,6 +31,7 @@ impl Crumble {
             calendars,
             shell: Shell::default(),
             calendar: CalendarPage::new(),
+            settings: SettingsPage::default(),
             attached: false,
         }
     }
@@ -80,6 +83,9 @@ impl Crumble {
     pub(crate) fn poll(&mut self) -> bool {
         // An EventKit change, or an answer to the access prompt, can move the Events too.
         let polled = self.calendars.poll();
+        if polled.changed {
+            self.sync_alias_fields();
+        }
         let cleared = reread(polled).is_some_and(|force| self.refresh_events(force));
         let landed = self.calendar.events.poll();
         polled.changed || cleared || landed

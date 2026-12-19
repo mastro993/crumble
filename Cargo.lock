@@ -371,6 +371,7 @@ dependencies = [
  "chrono",
  "crumble-calendar",
  "crumble-eventkit",
+ "crumble-notify",
  "crumble-store",
  "crumble-sync",
  "crumble-theme",

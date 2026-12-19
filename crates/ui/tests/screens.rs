@@ -6,6 +6,10 @@ use crumble_ui::{Crumble, SCENES, SIZE, fixture, spec};
 use rune::{App, Env, Runtime};
 use std::time::SystemTime;
 
+// The crate root of a test file looks for modules beside it, so each area names its folder.
+#[path = "screens/settings.rs"]
+mod settings;
+
 /// A Wednesday at 11:07, so the fixture's overlap, the now line and the opening scroll all show.
 fn now() -> DateTime<Local> {
     match Local.with_ymd_and_hms(2026, 1, 14, 11, 7, 0).single() {
@@ -56,7 +60,17 @@ fn label_of(labels: &[(String, Option<String>)], key: &str) -> Option<String> {
 #[test]
 fn every_scene_is_listed_once() {
     let names: Vec<_> = SCENES.iter().map(|(name, _)| *name).collect();
-    assert_eq!(names, ["shell", "calendar-week"]);
+    assert_eq!(
+        names,
+        [
+            "shell",
+            "calendar-week",
+            "settings-general",
+            "settings-calendars",
+            "settings-collapsed-sidebar",
+            "settings-recording",
+        ]
+    );
 }
 
 #[test]

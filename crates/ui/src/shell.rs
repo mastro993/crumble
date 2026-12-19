@@ -6,12 +6,27 @@ mod rail;
 pub(crate) use chrome::view;
 
 use crate::route::{History, Route};
+use rune_kit::shell::PaneState;
 
 /// Which page shows, and where Back and Forward lead.
-#[derive(Default)]
 pub(crate) struct Shell {
     pub(crate) route: Route,
     history: History,
+    /// The width and collapsed state of the sidebar the Agenda list and Settings share. Settings
+    /// reads its width and never its collapsed state. Not saved across restarts.
+    pub(crate) sidebar: PaneState,
+}
+
+impl Default for Shell {
+    fn default() -> Self {
+        Self {
+            route: Route::default(),
+            history: History::default(),
+            sidebar: PaneState::new(320.0)
+                .range(240.0, 480.0)
+                .auto_collapse(false),
+        }
+    }
 }
 
 impl Shell {

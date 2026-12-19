@@ -2,7 +2,9 @@
 
 use crate::crumble::{Crumble, poll};
 use crate::route::Route;
+use crate::settings::SettingsSection;
 use crate::shell;
+use crumble_notify::Status;
 use rune::AppSpec;
 
 /// A scene: a name and how it changes the initial state.
@@ -16,7 +18,27 @@ pub const SCENES: &[Scene] = &[
         s.shell.navigate(Route::Home);
     }),
     ("calendar-week", |s| s.shell.navigate(Route::Calendar)),
+    ("settings-general", |s| {
+        settings(s, SettingsSection::General)
+    }),
+    ("settings-calendars", |s| {
+        settings(s, SettingsSection::Calendars)
+    }),
+    // Settings after `Cmd-B` collapsed the sidebar the Agenda list shares: Settings keeps its own.
+    ("settings-collapsed-sidebar", |s| {
+        s.shell.sidebar.set_open(false);
+        settings(s, SettingsSection::General);
+    }),
+    ("settings-recording", |s| {
+        settings(s, SettingsSection::Recording);
+        s.settings.notifications = Some(Status::Denied);
+    }),
 ];
+
+fn settings(s: &mut Crumble, section: SettingsSection) {
+    s.shell.navigate(Route::Settings);
+    s.settings.section = section;
+}
 
 /// The window's spec. The initial state comes from the caller (`App::init`): the fixture when
 /// headless, the live state otherwise.

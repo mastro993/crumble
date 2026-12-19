@@ -70,6 +70,9 @@ pub struct Surfaces {
     pub shell: Color,
     /// The page panel.
     pub page: Color,
+    /// A second-level column, such as the Settings sidebar: the shell color blended over the
+    /// page at 35%, so it sits between them, nearer the page.
+    pub column: Color,
     /// Cards inside pages, such as the Note card and the Year view's months.
     pub card: Color,
     /// Fills of buttons, selections and weekend shading.
@@ -110,6 +113,7 @@ fn palette(dark: bool) -> Surfaces {
         Surfaces {
             shell: s(0x221c15),
             page: s(0x0d0a07),
+            column: s(0x14100c),
             card: s(0x201b15),
             fill: s(0x3a3228),
             row_fill: s(0x3a3228),
@@ -124,6 +128,7 @@ fn palette(dark: bool) -> Surfaces {
         Surfaces {
             shell: s(0xf7f0e7),
             page: s(0xfefcf9),
+            column: s(0xfcf8f3),
             card: s(0xffffff),
             fill: s(0xf2e5d5),
             row_fill: s(0xf4eadd),

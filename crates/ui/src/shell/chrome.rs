@@ -5,6 +5,7 @@ use crate::calendar;
 use crate::crumble::Crumble;
 use crate::icons;
 use crate::route::Route;
+use crate::settings;
 use crumble_theme::{
     HEADER_HEIGHT, PANEL_INSET, SURFACE_RADIUS, Surfaces, kit, panel_shadow, surfaces,
 };
@@ -19,7 +20,9 @@ const HEADER_GAP: f32 = 2.0;
 /// `AppSpec::view`: the header across the top, then the rail and the panel under it.
 pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
     let ui = surfaces(cx.system_dark());
-    col()
+    // Menus, selects and popovers push their popups here; `root` mounts them above the window.
+    let mut layer = Vec::new();
+    let window = col()
         .key("shell")
         .w_full()
         .h_full()
@@ -31,8 +34,9 @@ pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
                 .grow(1.0)
                 .min_h(0.0)
                 .child(rail::view(s, ui))
-                .child(panel(s, cx, ui)),
-        )
+                .child(panel(s, cx, ui, &mut layer)),
+        );
+    rune_kit::root(window, layer)
 }
 
 /// The 42 pt header. Empty space in it moves the window and zooms it on a double click; its
@@ -110,9 +114,10 @@ fn arrow(
 
 /// The page, in a panel on the page color with rounded corners, a hairline edge and a small
 /// space to the window's trailing and bottom edges.
-fn panel(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
+fn panel(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces, layer: &mut Vec<El>) -> El {
     let page = match &s.shell.route {
         Route::Calendar => calendar::page(s, cx, ui),
+        Route::Settings => settings::view(s, cx, ui, layer),
         route => title_only(route, ui),
     };
     let mut panel = el()
