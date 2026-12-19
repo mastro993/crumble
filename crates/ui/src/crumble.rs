@@ -3,6 +3,7 @@
 
 use crate::agenda::AgendaPage;
 use crate::calendar::CalendarPage;
+use crate::note::NotePage;
 use crate::shell::Shell;
 use chrono::{DateTime, Local};
 use crumble_eventkit::Access;
@@ -23,6 +24,7 @@ pub struct Crumble {
     pub(crate) shell: Shell,
     pub(crate) calendar: CalendarPage,
     pub(crate) agenda: AgendaPage,
+    pub(crate) note: NotePage,
     /// Whether [`Crumble::attach_live`] ran.
     attached: bool,
 }
@@ -37,6 +39,7 @@ impl Crumble {
             shell: Shell::default(),
             calendar: CalendarPage::new(),
             agenda: AgendaPage::default(),
+            note: NotePage::default(),
             attached: false,
         }
     }
@@ -100,8 +103,9 @@ impl Crumble {
         let cleared = reread(polled).is_some_and(|force| self.refresh_events(force));
         let landed = self.calendar.events.poll();
         let agenda = self.poll_agenda(now, tx);
+        let note = self.poll_note(tx.clock(), now.with_timezone(&chrono::Utc));
         let toast = self.shell.expire_toast(now.into());
-        polled.changed || cleared || landed || agenda || toast
+        polled.changed || cleared || landed || agenda || note || toast
     }
 }
 

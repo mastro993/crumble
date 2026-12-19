@@ -9,5 +9,5 @@ mod rows;
 mod state;
 mod view;
 
-pub(crate) use state::AgendaPage;
-pub(crate) use view::{event_buttons, page, sidebar_toggle};
+pub(crate) use state::{AgendaPage, Selected};
+pub(crate) use view::{event_buttons, new_note_button, page, sidebar_toggle};

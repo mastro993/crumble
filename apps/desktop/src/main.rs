@@ -2,7 +2,7 @@
 //! live on the Mac's data, or headless on fixture state.
 
 use crumble_theme::HEADER_HEIGHT;
-use crumble_ui::{Crumble, fixture, spec};
+use crumble_ui::{Crumble, app, fixture};
 use rune::{App, AppHandle, MenuItem, Shortcut, Titlebar};
 
 fn main() -> std::process::ExitCode {
@@ -21,7 +21,7 @@ fn run() -> anyhow::Result<()> {
     // `--snap`, `--tree`, `--script` and listings run headless: they get fixture state, so they
     // ask the Mac for nothing and never touch the user's database.
     let headless = rune::is_headless();
-    let app = App::new(spec())
+    let app = app()
         .init(move || {
             if headless {
                 fixture::state(chrono::Local::now())

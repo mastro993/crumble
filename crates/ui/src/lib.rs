@@ -6,12 +6,13 @@ mod crumble;
 mod event_details;
 pub mod fixture;
 mod icons;
+mod note;
 mod route;
 mod scenes;
 mod shell;
 
 pub use crumble::Crumble;
-pub use scenes::{SCENES, Scene, spec};
+pub use scenes::{SCENES, Scene, app, spec};
 
 /// The window's starting size, in points.
 pub const SIZE: (f32, f32) = (1180.0, 728.0);

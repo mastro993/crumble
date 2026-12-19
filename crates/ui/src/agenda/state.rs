@@ -134,6 +134,34 @@ impl AgendaPage {
         };
     }
 
+    /// Takes the saved edits of the Quick note `note` into its listed copy, so a Note shown again
+    /// is as it was left.
+    pub(crate) fn note_changed(&mut self, note: &Note) {
+        if let Some(index) = self
+            .quick_notes
+            .iter()
+            .position(|listed| listed.id == note.id)
+        {
+            let mut quick = self.quick_notes.to_vec();
+            quick[index].clone_from(note);
+            Tracked::set(&mut self.quick_notes, quick);
+        }
+    }
+
+    /// Lists the Quick note just made at the top and selects it.
+    pub(crate) fn select_new_quick_note(&mut self, note: Note) {
+        self.details = None;
+        self.selected = Some(Selected::QuickNote(note.id.clone()));
+        let mut quick = vec![note];
+        quick.extend(self.quick_notes.iter().cloned());
+        Tracked::set(&mut self.quick_notes, quick);
+    }
+
+    /// An Event's Note was made: which Events have a Note is read again.
+    pub(crate) fn notes_changed(&mut self) {
+        self.notes_stale = true;
+    }
+
     /// Drops a deleted Quick note's row, and the selection when it was on it.
     pub(crate) fn note_deleted(&mut self, id: &NoteId) {
         if matches!(&self.selected, Some(Selected::QuickNote(selected)) if selected == id) {

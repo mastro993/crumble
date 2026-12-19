@@ -45,18 +45,20 @@ pub fn state(now: DateTime<Local>) -> Crumble {
 fn notes(now: DateTime<Local>) -> Notes {
     let mut notes = Notes::in_memory();
     let today = now.date_naive();
-    let made =
-        |notes: &mut Notes, event: Option<&Event>, at: DateTime<Local>, title: Option<&str>| {
-            let result = notes
-                .create(event, at.with_timezone(&Utc))
-                .and_then(|note| {
-                    notes.set_title(&note.id, title, at.with_timezone(&Utc))?;
-                    Ok(note)
-                });
-            if let Err(error) = result {
-                panic!("fixture Note: {error}");
-            }
-        };
+    let made = |notes: &mut Notes,
+                event: Option<&Event>,
+                at: DateTime<Local>,
+                title: Option<&str>,
+                memo: &str| {
+        let at = at.with_timezone(&Utc);
+        let result = notes.create(event, at).and_then(|note| {
+            notes.set_title(&note.id, title, at)?;
+            notes.set_memo(&note.id, memo, at)
+        });
+        if let Err(error) = result {
+            panic!("fixture Note: {error}");
+        }
+    };
     let standup = events(today)
         .into_iter()
         .find(|event| event.id == "standup");
@@ -65,14 +67,16 @@ fn notes(now: DateTime<Local>) -> Notes {
         standup.as_ref(),
         at(today, 9, 30),
         Some("Standup notes"),
+        "Ship the calendar redesign this week.\nAsk Sam about the offsite budget.",
     );
     made(
         &mut notes,
         None,
         at(today - Duration::days(1), 16, 20),
         Some("Groceries"),
+        "Oat milk, coffee, lemons.",
     );
-    made(&mut notes, None, at(today, 8, 40), None);
+    made(&mut notes, None, at(today, 8, 40), None, "");
     notes
 }
 

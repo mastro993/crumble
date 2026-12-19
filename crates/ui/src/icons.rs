@@ -34,6 +34,8 @@ icons! {
     FOLDER = "Folder01Icon.svg",
     FORWARD = "ArrowTurnForwardIcon.svg",
     HELP_CIRCLE = "HelpCircleIcon.svg",
+    MORE = "MoreHorizontalIcon.svg",
+    NOTE_ADD = "NoteAddIcon.svg",
     PANEL_LEFT_CLOSE = "LayoutLeftIcon.svg",
     PANEL_LEFT_OPEN = "LayoutAlignLeftIcon.svg",
     PARTICIPANTS = "UserGroup02Icon.svg",

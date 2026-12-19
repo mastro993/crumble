@@ -9,6 +9,8 @@ use std::time::SystemTime;
 // A test crate's root resolves `mod` beside it, so the page's file says where it is.
 #[path = "screens/agenda.rs"]
 mod agenda;
+#[path = "screens/note.rs"]
+mod note;
 
 /// A Wednesday at 11:07, so the fixture's overlap, the now line and the opening scroll all show.
 fn now() -> DateTime<Local> {
@@ -62,7 +64,14 @@ fn every_scene_is_listed_once() {
     let names: Vec<_> = SCENES.iter().map(|(name, _)| *name).collect();
     assert_eq!(
         names,
-        ["shell", "calendar-week", "agenda", "agenda-row-menu"]
+        [
+            "shell",
+            "calendar-week",
+            "agenda",
+            "agenda-row-menu",
+            "note",
+            "note-empty"
+        ]
     );
 }
 

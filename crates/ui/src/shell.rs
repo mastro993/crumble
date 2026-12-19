@@ -20,12 +20,16 @@ pub(crate) enum OpenMenu {
         note: NoteId,
         at: rune::PointerPress,
     },
+    /// The shown Note's actions, below their button in the header.
+    NoteActions,
 }
 
 /// The dialog that is open.
 pub(crate) enum OpenDialog {
     /// Asks before deleting a Note.
     DeleteNote(NoteId),
+    /// Asks before closing the window while a title or Memo cannot be saved.
+    CloseWithoutSaving,
 }
 
 /// Which page shows, where Back and Forward lead, the sidebar the pages with one share, and the

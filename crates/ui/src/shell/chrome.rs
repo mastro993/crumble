@@ -6,6 +6,7 @@ use crate::agenda;
 use crate::calendar;
 use crate::crumble::Crumble;
 use crate::icons;
+use crate::note;
 use crate::route::Route;
 use crumble_theme::{
     HEADER_HEIGHT, PANEL_INSET, SURFACE_RADIUS, Surfaces, kit, panel_shadow, surfaces,
@@ -38,6 +39,7 @@ pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
                 .child(panel(s, cx, ui, &mut layer)),
         );
     agenda::menu::overlays(s, ui, &mut layer);
+    note::overlays(s, ui, &mut layer);
     toast::overlay(s, cx, ui, &mut layer);
     rune_kit::root(window, layer)
 }
@@ -76,6 +78,9 @@ fn header(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces, layer: &mut Vec<El>)
     if s.shell.has_sidebar() {
         leading = leading.child(agenda::sidebar_toggle(s, ui));
     }
+    if s.shell.route == Route::Agenda {
+        leading = leading.children(agenda::new_note_button(s, ui));
+    }
     if s.shell.route == Route::Calendar {
         leading = leading.children(calendar::today_button(s, cx, ui));
         // Previous, the title and Next sit centred on the window, whatever the sides hold. The
@@ -93,10 +98,16 @@ fn header(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces, layer: &mut Vec<El>)
     }
     let mut bar = bar.child(leading);
     if s.shell.route == Route::Agenda {
-        // The selected Event's buttons sit at the trailing end.
-        bar = bar.child(el().grow(1.0).h_full().window_drag()).children(
-            agenda::event_buttons(s, cx, ui, layer).map(|buttons| row().pr(12.0).child(buttons)),
-        );
+        // The selected Event's buttons and the Note actions sit at the trailing end.
+        let trailing = row()
+            .pr(12.0)
+            .gap(HEADER_GAP)
+            .center_y()
+            .children(agenda::event_buttons(s, cx, ui, layer))
+            .children(note::header_button(s, ui, layer));
+        bar = bar
+            .child(el().grow(1.0).h_full().window_drag())
+            .child(trailing);
     }
     bar
 }

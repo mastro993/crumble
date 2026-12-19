@@ -63,19 +63,6 @@ impl Crumble {
                 .show_toast("Couldn't open the folder", tx.wall_time());
         }
     }
-
-    /// Deletes the Note `id` with its Memo and Recording, then drops its row; a failure is
-    /// logged and says so in a toast.
-    fn delete_note(&mut self, id: &NoteId, tx: &mut Tx) {
-        match self.notes.delete(id, tx.wall_time().into()) {
-            Ok(()) => self.agenda.note_deleted(id),
-            Err(error) => {
-                eprintln!("Could not delete the Note: {error}");
-                self.shell
-                    .show_toast("Couldn't delete the note", tx.wall_time());
-            }
-        }
-    }
 }
 
 /// The row menu and the delete dialog, in the overlay `layer`, while open.

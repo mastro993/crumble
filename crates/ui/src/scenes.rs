@@ -4,7 +4,7 @@ use crate::crumble::{Crumble, poll};
 use crate::route::Route;
 use crate::shell;
 use crumble_calendar::agenda::Row;
-use rune::{AppSpec, PointerPress};
+use rune::{App, AppSpec, PointerPress};
 
 /// A scene: a name and how it changes the initial state.
 pub type Scene = (&'static str, fn(&mut Crumble));
@@ -32,7 +32,25 @@ pub const SCENES: &[Scene] = &[
             s.open_agenda_row_menu(&Row::Event(standup), PointerPress { x: 180.0, y: 300.0 });
         }
     }),
+    // The Standup, whose Note has a title and a Memo, beside the list.
+    ("note", |s| open_event(s, "standup")),
+    // Design review, which has no Note yet: "No note yet" and New note.
+    ("note-empty", |s| open_event(s, "review")),
 ];
+
+/// Opens the Agenda page on the fixture Event `id`.
+fn open_event(s: &mut Crumble, id: &str) {
+    let event = s
+        .agenda
+        .events
+        .events()
+        .iter()
+        .find(|event| event.id == id)
+        .cloned();
+    if let Some(event) = event {
+        s.open_event(event);
+    }
+}
 
 /// The window's spec. The initial state comes from the caller (`App::init`): the fixture when
 /// headless, the live state otherwise.
@@ -43,4 +61,13 @@ pub fn spec() -> AppSpec<Crumble> {
         min_size: Some(crate::MIN_SIZE),
         ..AppSpec::without_init("Crumble", crate::SIZE, shell::view)
     }
+}
+
+/// The window's app: its spec, and what runs as the window closes and the app quits. A Memo typed
+/// within the last 500 ms is saved first; a close asks first while a title or Memo cannot be
+/// saved, and quitting does not ask.
+pub fn app() -> App<Crumble> {
+    App::new(spec())
+        .on_close_request(Crumble::request_close)
+        .on_quit(Crumble::save_before_quit)
 }

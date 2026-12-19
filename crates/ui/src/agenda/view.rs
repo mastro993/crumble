@@ -7,6 +7,7 @@ use super::state::{LIST_KEY, Selected};
 use crate::crumble::Crumble;
 use crate::event_details::{self, Details};
 use crate::icons;
+use crate::note;
 use crate::shell::sidebar;
 use chrono::{DateTime, Duration, Local, Timelike};
 use crumble_eventkit::Access;
@@ -26,6 +27,8 @@ const PENDING_KEY: &str = "agenda-rows-pending";
 pub(crate) const TOP_KEY: &str = "agenda-top";
 /// Key of the sidebar toggle in the header.
 pub(crate) const TOGGLE_KEY: &str = "sidebar-toggle";
+/// Key of the New note button in the header.
+pub(crate) const NEW_NOTE_KEY: &str = "agenda-new-note";
 /// Rows scrolled past the list's top fade out over this many points.
 const TOP_FADE: f32 = 32.0;
 /// Seconds the rows take to fade in after the first read, and how far they rise.
@@ -51,7 +54,7 @@ pub(crate) fn page(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces, layer: &mut
         .w_full()
         .h_full()
         .child(sidebar::view(s, cx, ui, list(s, cx, ui)))
-        .child(el().key("agenda-content").grow(1.0).h_full())
+        .child(note::content(s, ui))
 }
 
 /// Asks to be drawn again when the list's minute turns, and each second while the Now line shows
@@ -185,6 +188,22 @@ pub(crate) fn sidebar_toggle(s: &Crumble, ui: &Surfaces) -> El {
     .build(kit(ui.dark))
     .key(TOGGLE_KEY)
     .no_window_drag()
+}
+
+/// The New note button, after the sidebar toggle: it makes a Quick note, selects its row and
+/// focuses its Memo. Without calendar access the list shows no rows, so there is none.
+pub(crate) fn new_note_button(s: &Crumble, ui: &Surfaces) -> Option<El> {
+    (s.calendars.access() == Access::Granted).then(|| {
+        IconButton::new(&icons::NOTE_ADD)
+            .variant(IconButtonVariant::GhostMuted)
+            .label("New note")
+            .help("New note")
+            .side(28.0)
+            .on_press(|s: &mut Crumble, tx: &mut Tx| s.new_note(true, tx.wall_time().into(), tx))
+            .build(kit(ui.dark))
+            .key(NEW_NOTE_KEY)
+            .no_window_drag()
+    })
 }
 
 /// The header's trailing buttons for the selected Event: its description, its participants, and
