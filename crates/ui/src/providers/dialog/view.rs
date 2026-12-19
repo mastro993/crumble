@@ -57,7 +57,7 @@ pub(crate) fn overlay(s: &Crumble, ui: &Surfaces, layer: &mut Vec<El>) {
 
 /// The logo tile, the Provider's name and the close button.
 fn title(k: &Kit, ui: &Surfaces, dialog: &ProviderDialog) -> El {
-    let close = IconButton::new(&icons::CANCEL)
+    let close = IconButton::new(&icons::CLOSE)
         .variant(IconButtonVariant::GhostMuted)
         .label("Close")
         .help("Close")

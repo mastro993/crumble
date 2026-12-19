@@ -14,9 +14,11 @@ use crumble_summarize::Availability;
 use rune::Runtime;
 use std::time::Duration;
 
-/// Fixture state on Settings `section`.
+/// Fixture state on Settings `section`, with Summaries by Anthropic as the `settings-summary`
+/// scene picks.
 fn state(section: SettingsSection) -> Crumble {
     let mut state = fixture::state(now());
+    state.store.set_summary_provider(Provider::Anthropic.id());
     state.shell.navigate(Route::Settings);
     state.settings.section = section;
     state

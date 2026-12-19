@@ -9,7 +9,6 @@
 
 mod detail;
 pub(crate) mod dialog;
-mod hooks;
 mod keychain;
 pub(crate) mod list;
 mod listing;

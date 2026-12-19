@@ -35,6 +35,31 @@ pub mod rail {
     pub const GAP: f32 = 8.0;
 }
 
+/// How much of the shell color a second-level column takes on over the page.
+const COLUMN_SHELL_SHARE: f32 = 0.35;
+
+/// Sidebar metrics in points, shared by the Agenda list and the Settings sections.
+pub mod sidebar {
+    /// Width a sidebar starts at.
+    pub const DEFAULT_WIDTH: f32 = 320.0;
+    /// Narrowest a sidebar resizes to.
+    pub const MIN_WIDTH: f32 = 240.0;
+    /// Widest a sidebar resizes to.
+    pub const MAX_WIDTH: f32 = 480.0;
+    /// Seconds a sidebar takes to slide open or shut.
+    pub const SLIDE_SECONDS: f32 = 0.22;
+    /// Width of the grip along a sidebar's trailing edge.
+    pub const GRIP_WIDTH: f32 = 6.0;
+    /// Width of the line that marks the edge while it is held, centred on the hairline.
+    pub const HIGHLIGHT_WIDTH: f32 = 3.0;
+    /// Points an arrow key resizes by.
+    pub const KEY_STEP: f32 = 8.0;
+    /// Horizontal padding inside a row.
+    pub const ROW_PADDING: f32 = 8.0;
+    /// Corner radius of a row's selection fill.
+    pub const RADIUS: f32 = 8.0;
+}
+
 /// The page panel's shadow over the header and rail: a soft wide blur and a tighter one
 /// beneath it, so the panel reads as raised above the chrome.
 pub fn panel_shadow() -> [Shadow; 2] {
@@ -70,9 +95,6 @@ pub struct Surfaces {
     pub shell: Color,
     /// The page panel.
     pub page: Color,
-    /// A second-level column, such as the Settings sidebar: the shell color blended over the
-    /// page at 35%, so it sits between them, nearer the page.
-    pub column: Color,
     /// Cards inside pages, such as the Note card and the Year view's months.
     pub card: Color,
     /// Fills of buttons, selections and weekend shading.
@@ -98,6 +120,12 @@ impl Surfaces {
     pub fn faint(&self) -> Color {
         self.muted.alpha(self.muted.a * 0.76)
     }
+
+    /// A second-level column, such as the Agenda list and the Settings sidebar: the shell color
+    /// over the page at 35%, so the column sits between them, nearer the page.
+    pub fn column(&self) -> Color {
+        self.page.mix(self.shell, COLUMN_SHELL_SHARE)
+    }
 }
 
 /// The surfaces of one appearance.
@@ -113,7 +141,6 @@ fn palette(dark: bool) -> Surfaces {
         Surfaces {
             shell: s(0x221c15),
             page: s(0x0d0a07),
-            column: s(0x14100c),
             card: s(0x201b15),
             fill: s(0x3a3228),
             row_fill: s(0x3a3228),
@@ -128,7 +155,6 @@ fn palette(dark: bool) -> Surfaces {
         Surfaces {
             shell: s(0xf7f0e7),
             page: s(0xfefcf9),
-            column: s(0xfcf8f3),
             card: s(0xffffff),
             fill: s(0xf2e5d5),
             row_fill: s(0xf4eadd),
@@ -210,12 +236,21 @@ mod tests {
     }
 
     #[test]
-    fn the_second_level_column_sits_a_step_from_the_page_toward_the_shell() {
-        let (light, dark) = (surfaces(false), surfaces(true));
-        assert!(light.shell.luminance() < light.column.luminance());
-        assert!(light.column.luminance() < light.page.luminance());
-        assert!(dark.page.luminance() < dark.column.luminance());
-        assert!(dark.column.luminance() < dark.card.luminance());
+    fn the_column_sits_between_the_shell_and_the_page_nearer_the_page() {
+        for dark in [false, true] {
+            let s = surfaces(dark);
+            let (lo, hi) = if s.shell.luminance() < s.page.luminance() {
+                (s.shell, s.page)
+            } else {
+                (s.page, s.shell)
+            };
+            let column = s.column().luminance();
+            assert!(
+                lo.luminance() < column && column < hi.luminance(),
+                "dark={dark}"
+            );
+            assert!((column - s.page.luminance()).abs() < (column - s.shell.luminance()).abs());
+        }
     }
 
     #[test]

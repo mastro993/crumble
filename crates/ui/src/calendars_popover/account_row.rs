@@ -63,7 +63,7 @@ fn checkbox(shown: bool, color: Color, ui: &Surfaces) -> El {
     let base = el().size(CHECK_SIDE, CHECK_SIDE).radius(4.0).center();
     if shown {
         base.fill(color)
-            .child(icon(&icons::TICK, 12.0).color(ui.card))
+            .child(icon(&icons::CHECK, 12.0).color(ui.card))
     } else {
         base.border(1.5, color)
     }

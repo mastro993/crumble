@@ -6,15 +6,25 @@ use crumble_ui::{Crumble, SCENES, SIZE, fixture, spec};
 use rune::{App, Env, Runtime};
 use std::time::SystemTime;
 
-// The crate root of a test file looks for modules beside it, so each area names its folder.
+// A target's root file looks for its modules beside it, so each area names its own file.
+#[path = "screens/agenda.rs"]
+mod agenda;
+#[path = "screens/calendar.rs"]
+mod calendar;
 #[path = "screens/calendars_popover.rs"]
 mod calendars_popover;
 #[path = "screens/local_models.rs"]
 mod local_models;
+#[path = "screens/note.rs"]
+mod note;
 #[path = "screens/providers.rs"]
 mod providers;
+#[path = "screens/recording.rs"]
+mod recording;
 #[path = "screens/settings.rs"]
 mod settings;
+#[path = "screens/transcripts.rs"]
+mod transcripts;
 
 /// A Wednesday at 11:07, so the fixture's overlap, the now line and the opening scroll all show.
 fn now() -> DateTime<Local> {
@@ -74,6 +84,18 @@ fn every_scene_is_listed_once() {
         [
             "shell",
             "calendar-week",
+            "calendar-month",
+            "calendar-year",
+            "event-card",
+            "agenda",
+            "agenda-row-menu",
+            "note",
+            "note-empty",
+            "recording",
+            "transcript",
+            "summary",
+            "consent",
+            "note-player",
             "settings-general",
             "settings-calendars",
             "settings-collapsed-sidebar",
@@ -141,21 +163,43 @@ fn the_calendar_week_scene_places_events_and_opens_at_eight() {
     assert!(labels.iter().any(|(key, _)| key == "calendar-title"));
 }
 
-/// A press and release at the middle of the element keyed `key`, then two frames.
-fn click(runtime: &mut Runtime<Crumble>, key: &str) {
-    let Some(bounds) = runtime
+/// The edges `[left, top, right, bottom]` of the element keyed `key`, in window points, unless
+/// it is on its way out.
+fn bounds(runtime: &Runtime<Crumble>, key: &str) -> Option<[f64; 4]> {
+    let element = runtime
+        .elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some(key) && !e.exiting)?;
+    let [x, y, w, h] = element.rect.map(f64::from);
+    Some([x, y, x + w, y + h])
+}
+
+/// Whether the element keyed `key` is selected, as an Agenda row is.
+fn is_selected(runtime: &Runtime<Crumble>, key: &str) -> bool {
+    runtime
         .accessibility_tree()
         .nodes
         .iter()
-        .find(|(_, node)| node.author_id() == Some(key))
-        .and_then(|(_, node)| node.bounds())
-    else {
+        .any(|(_, node)| node.author_id() == Some(key) && node.is_selected() == Some(true))
+}
+
+/// Whether some element draws `needle` in its text.
+fn shows(runtime: &Runtime<Crumble>, needle: &str) -> bool {
+    runtime.elements().into_iter().any(|element| {
+        element
+            .text
+            .as_deref()
+            .is_some_and(|text| text.contains(needle))
+    })
+}
+
+/// The pointer moved onto the middle of the element keyed `key` as drawn, then a press and
+/// release there, then two frames.
+fn click(runtime: &mut Runtime<Crumble>, key: &str) {
+    let Some((x, y)) = runtime.find(key) else {
         panic!("nothing keyed {key} to click");
     };
-    let (x, y) = (
-        ((bounds.x0 + bounds.x1) / 2.0) as f32,
-        ((bounds.y0 + bounds.y1) / 2.0) as f32,
-    );
+    runtime.pointer_move(x, y);
     runtime.pointer_down(x, y);
     runtime.pointer_up(x, y);
     runtime.frame(0.0);

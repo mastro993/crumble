@@ -158,7 +158,7 @@ fn use_button<M>(k: &Kit, key: &str, name: &str, press: impl IntoPressHandler<M>
 fn in_use(k: &Kit, key: &str) -> El {
     let badge = Badge::new("In use")
         .variant(BadgeVariant::Success)
-        .icon(&icons::TICK)
+        .icon(&icons::CHECK)
         .build(k);
     row()
         .key(format!("local-model-in-use-{key}"))

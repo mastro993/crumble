@@ -50,7 +50,7 @@ fn sidebar(s: &Crumble, k: &Kit, ui: &Surfaces) -> El {
     let mut list = col()
         .key("settings-sidebar-list")
         .w_full()
-        .fill(ui.column)
+        .fill(ui.column())
         .h_full()
         .px(12.0)
         .pt(20.0)
