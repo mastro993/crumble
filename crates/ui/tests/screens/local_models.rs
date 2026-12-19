@@ -268,6 +268,23 @@ fn the_alert_for_the_model_in_use_says_apples_model_takes_over() {
     assert!(has(&runtime, "local-models-delete-confirm"));
 }
 
+#[test]
+fn back_into_settings_reads_the_models_folder_again() {
+    let folder = Folder::with_partial("back");
+    let mut runtime = over(&folder);
+    runtime.click("local-model-download-made-up");
+    wait_for(&mut runtime, "local-model-use-made-up");
+    runtime.click("nav-home");
+    // Deleted in Finder while Settings was away.
+    let _ = fs::remove_file(folder.0.join("made-up.gguf"));
+    runtime.click("nav-back");
+    assert!(
+        has(&runtime, "local-model-download-made-up"),
+        "the Model that is gone is offered again"
+    );
+    assert!(!has(&runtime, "local-model-use-made-up"));
+}
+
 // A download with no network: the Model is made up, and its whole file already sits in the
 // `.partial` file an earlier download left, so `Library::download` finds nothing to fetch, checks
 // it against its sha256 and moves it into place.
@@ -384,7 +401,7 @@ fn a_download_picks_up_the_partial_file_an_earlier_one_left_then_use_and_delete_
 }
 
 #[test]
-fn a_failed_download_shows_why_and_a_second_try_starts_again() {
+fn a_download_that_fails_on_its_own_says_why_and_offers_download_again() {
     // Not whole and no network to finish it: its file is longer than the Model's size, which
     // `Library::download` throws away before it asks Hugging Face, which this test must not.
     let folder = Folder::with_partial("failure");

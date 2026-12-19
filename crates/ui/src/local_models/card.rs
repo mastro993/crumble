@@ -199,7 +199,8 @@ fn score(k: &Kit, ui: &Surfaces, key: &str, label: &str, score: u8) -> El {
             ui.ink.alpha(0.1)
         };
         dots.child(
-            el().size(DOT_SIZE, DOT_SIZE)
+            el().key(format!("local-model-{label}-{key}-dot-{dot}"))
+                .size(DOT_SIZE, DOT_SIZE)
                 .radius(DOT_SIZE / 2.0)
                 .fill(color),
         )

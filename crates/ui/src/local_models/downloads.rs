@@ -259,16 +259,14 @@ mod tests {
         assert!(models.failures.is_empty());
     }
 
+    // Cancel keeping the partial file is the domain crate's job and is checked against the real
+    // app; this covers the record: the flag, and the row staying until the job really ends.
     #[test]
     fn cancel_sets_the_flag_the_job_checks_and_keeps_the_record_until_the_job_ends() {
         let folder = Folder::new("cancel");
         let mut models = over(&folder);
         let model = model();
-        let (library, attempt, cancel) = models.begin(&model).unwrap_or_else(|| panic!("no start"));
-        // What a cancelled download left: the partial file.
-        let partial = PathBuf::from(format!("{}.partial", library.path(&model).display()));
-        fs::create_dir_all(&folder.0).unwrap_or_else(|error| panic!("{error}"));
-        fs::write(&partial, b"part").unwrap_or_else(|error| panic!("{error}"));
+        let (_, attempt, cancel) = models.begin(&model).unwrap_or_else(|| panic!("no start"));
 
         models.cancel(&model.slug);
         assert!(cancel.load(Ordering::Relaxed));
@@ -276,10 +274,13 @@ mod tests {
             models.downloads.contains_key(&model.slug),
             "the job is still running"
         );
+        assert!(
+            models.begin(&model).is_none(),
+            "no second job on the partial file"
+        );
         assert!(models.ended(&model.slug, attempt, Ok(Outcome::Cancelled)));
         assert!(models.downloads.is_empty());
         assert!(models.failures.is_empty(), "a cancel is not a failure");
-        assert_eq!(fs::read(&partial).ok().as_deref(), Some(&b"part"[..]));
         assert!(models.begin(&model).is_some(), "the next Download starts");
     }
 

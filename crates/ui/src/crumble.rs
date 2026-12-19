@@ -79,11 +79,20 @@ impl Crumble {
     /// Opens the page before this one in the history, if any.
     pub fn go_back(&mut self) {
         self.shell.go_back();
+        self.after_history_move();
     }
 
     /// Opens the page after this one in the history, if any.
     pub fn go_forward(&mut self) {
         self.shell.go_forward();
+        self.after_history_move();
+    }
+
+    /// Settings opened by Back or Forward is opened like any other way in.
+    fn after_history_move(&mut self) {
+        if self.shell.route == crate::route::Route::Settings {
+            self.settings_shown();
+        }
     }
 
     /// Reads the Events of the dates on screen in the shown Calendars, unless they are already
