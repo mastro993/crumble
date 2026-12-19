@@ -1,7 +1,7 @@
 //! Crumble's colors and dimensions, and the rune-kit [`Kit`] built from them (ADR 0012).
 
 use rune::{Color, Shadow, TextStyle};
-use rune_kit::{Kit, PaletteFocus, PaletteSeed};
+use rune_kit::{Kit, MenuMetrics, PaletteFocus, PaletteSeed};
 use std::sync::OnceLock;
 
 /// Height of the window header row.
@@ -181,6 +181,12 @@ fn build(surfaces: &Surfaces) -> Kit {
     // The accent is a shade of the ink, so a switch that is on takes its knob in the page
     // color, like text on an accent button; the kit's ink knob would vanish into the track.
     c.knob_on = surfaces.page;
+    // A menu takes the card color unless it is told otherwise, which in dark mode sits below
+    // the popovers its row menus open from.
+    kit.metrics.menu = Some(MenuMetrics {
+        fill: Some(float),
+        ..MenuMetrics::kit(&kit)
+    });
     kit
 }
 
@@ -260,6 +266,8 @@ mod tests {
                 "cards and popovers on our palette"
             );
             assert_eq!(kit.c.surface_float, float, "menus on our palette");
+            let menu = kit.metrics.menu.and_then(|m| m.fill);
+            assert_eq!(menu, Some(float), "context menus on our palette too");
             let knob = contrast(kit.c.knob_on, kit.c.bg_accent);
             assert!(
                 knob >= 3.0,
