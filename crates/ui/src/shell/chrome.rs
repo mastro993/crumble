@@ -7,6 +7,7 @@ use crate::calendar;
 use crate::crumble::Crumble;
 use crate::icons;
 use crate::note;
+use crate::recording::controls;
 use crate::route::Route;
 use crumble_theme::{
     HEADER_HEIGHT, PANEL_INSET, SURFACE_RADIUS, Surfaces, kit, panel_shadow, surfaces,
@@ -41,7 +42,14 @@ pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
     agenda::menu::overlays(s, ui, &mut layer);
     note::overlays(s, ui, &mut layer);
     toast::overlay(s, cx, ui, &mut layer);
-    rune_kit::root(window, layer)
+    // Coming back from System Settings shows what changed there.
+    rune_kit::root(window, layer).on_window_focus(
+        |s: &mut Crumble, focused: bool, _: &mut rune::Tx| {
+            if focused {
+                s.read_notification_status();
+            }
+        },
+    )
 }
 
 /// The 42 pt header. Empty space in it moves the window and zooms it on a double click; its
@@ -49,6 +57,7 @@ pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
 fn header(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces, layer: &mut Vec<El>) -> El {
     let k = kit(ui.dark);
     let mut leading = row()
+        .key("header-leading")
         .h_full()
         .center_y()
         .pl(cx.chrome_insets().leading + HEADER_LEADING_GAP)
@@ -87,6 +96,7 @@ fn header(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces, layer: &mut Vec<El>)
         // row is the bar's first child, so the leading buttons draw and take presses over it.
         bar = bar.child(
             row()
+                .key("header-centre")
                 .absolute(0.0, 0.0)
                 .w_full()
                 .h_full()
@@ -96,20 +106,22 @@ fn header(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces, layer: &mut Vec<El>)
                 .child(calendar::period_nav(s, ui)),
         );
     }
-    let mut bar = bar.child(leading);
+    let bar = bar.child(leading);
+    // The Recording pill sits at the trailing end of every page, before the selected Event's
+    // buttons and the Note actions.
+    let mut trailing = row()
+        .key("header-trailing")
+        .pr(12.0)
+        .gap(HEADER_GAP)
+        .center_y()
+        .children(controls::pill(s, cx, ui));
     if s.shell.route == Route::Agenda {
-        // The selected Event's buttons and the Note actions sit at the trailing end.
-        let trailing = row()
-            .pr(12.0)
-            .gap(HEADER_GAP)
-            .center_y()
+        trailing = trailing
             .children(agenda::event_buttons(s, cx, ui, layer))
             .children(note::header_button(s, ui, layer));
-        bar = bar
-            .child(el().grow(1.0).h_full().window_drag())
-            .child(trailing);
     }
-    bar
+    bar.child(el().key("header-drag").grow(1.0).h_full().window_drag())
+        .child(trailing)
 }
 
 /// A back or forward arrow, dimmed while there is nowhere to go. Dimmed or not it keeps its

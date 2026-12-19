@@ -7,10 +7,13 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+anyhow.workspace = true
 chrono.workspace = true
+crumble-audio.workspace = true
 crumble-calendar.workspace = true
 crumble-eventkit.workspace = true
 crumble-notes.workspace = true
+crumble-notify.workspace = true
 crumble-store.workspace = true
 crumble-sync.workspace = true
 crumble-theme.workspace = true

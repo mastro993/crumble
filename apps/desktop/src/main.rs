@@ -37,6 +37,7 @@ fn run() -> anyhow::Result<()> {
     } else {
         // EventKit starts reading after the first frame, so the window opens at once.
         let handle = app.handle();
+        Crumble::hear_suggestion_clicks(&handle);
         app.on_ready(move |_| attach(&handle)).run();
     }
     Ok(())
@@ -61,7 +62,7 @@ fn menus(app: App<Crumble>) -> anyhow::Result<App<Crumble>> {
                     .key_equivalent(keys.parse::<Shortcut>()?),
             )
         };
-    Ok(app
+    let app = app
         .menu_item(item("Today", "view-today", "View", "mod+t", |s, tx| {
             s.calendar_today(tx.wall_time())
         })?)
@@ -92,5 +93,14 @@ fn menus(app: App<Crumble>) -> anyhow::Result<App<Crumble>> {
         .menu_item(item("Back", "go-back", "Go", "mod+[", |s, _| s.go_back())?)
         .menu_item(item("Forward", "go-forward", "Go", "mod+]", |s, _| {
             s.go_forward()
-        })?))
+        })?);
+    #[cfg(debug_assertions)]
+    let app = app.menu_item(item(
+        "Suggest Sample Meeting",
+        "debug-suggest-sample",
+        "Debug",
+        "mod+alt+shift+s",
+        |s, tx| s.suggest_sample(tx),
+    )?);
+    Ok(app)
 }

@@ -28,6 +28,8 @@ pub(crate) enum OpenMenu {
 pub(crate) enum OpenDialog {
     /// Asks before deleting a Note.
     DeleteNote(NoteId),
+    /// Asks before deleting a Note's Recording.
+    DeleteRecording(NoteId),
     /// Asks before closing the window while a title or Memo cannot be saved.
     CloseWithoutSaving,
 }

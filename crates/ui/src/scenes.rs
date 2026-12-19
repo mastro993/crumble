@@ -3,8 +3,12 @@
 use crate::crumble::{Crumble, poll};
 use crate::route::Route;
 use crate::shell;
+use chrono::{DateTime, Utc};
 use crumble_calendar::agenda::Row;
+use crumble_eventkit::{Event, When};
 use rune::{App, AppSpec, PointerPress};
+use std::rc::Rc;
+use std::time::Duration;
 
 /// A scene: a name and how it changes the initial state.
 pub type Scene = (&'static str, fn(&mut Crumble));
@@ -33,23 +37,61 @@ pub const SCENES: &[Scene] = &[
         }
     }),
     // The Standup, whose Note has a title and a Memo, beside the list.
-    ("note", |s| open_event(s, "standup")),
+    ("note", |s| drop(open_event(s, "standup"))),
     // Tomorrow's Planning, which has no Note yet: "No note yet" and New note. The Agenda lists
     // the next day whatever the time, so the row shows in every picture.
-    ("note-empty", |s| open_event(s, "planning")),
+    ("note-empty", |s| drop(open_event(s, "planning"))),
+    // The Standup's Note being recorded since the Event began, with both tracks still silent: the
+    // elapsed time, Stop, the two lines under the card, and the header pill.
+    ("recording", |s| {
+        let Some(began) = open_event(s, "standup").and_then(|event| began(&event)) else {
+            return;
+        };
+        s.sync_note(began);
+        s.record_since(began);
+        if let Some(active) = &mut s.recording.active {
+            (active.mic_silent, active.system_silent) = (true, true);
+        }
+    }),
+    // The Standup's Note with a Recording 12:03 long, played to 3:41.
+    ("note-player", |s| {
+        let Some(event) = open_event(s, "standup") else {
+            return;
+        };
+        let Some(began) = began(&event) else {
+            return;
+        };
+        let length = Duration::from_secs(12 * 60 + 3);
+        let note = s.notes.for_event(&event).ok().flatten();
+        let recorded = note.and_then(|note| {
+            s.notes.set_recording_started(&note.id, began).ok()?;
+            s.notes.finish_recording(&note.id, length, began).ok()
+        });
+        if recorded.is_some() {
+            s.sync_note(began);
+            s.seek(Duration::from_secs(3 * 60 + 41));
+        }
+    }),
 ];
 
-/// Opens the Agenda page on the fixture Event `id`.
-fn open_event(s: &mut Crumble, id: &str) {
+/// Opens the Agenda page on the fixture Event `id` and returns it.
+fn open_event(s: &mut Crumble, id: &str) -> Option<Rc<Event>> {
     let event = s
         .agenda
         .events
         .events()
         .iter()
         .find(|event| event.id == id)
-        .cloned();
-    if let Some(event) = event {
-        s.open_event(event);
+        .cloned()?;
+    s.open_event(event.clone());
+    Some(event)
+}
+
+/// When a timed Event begins.
+fn began(event: &Event) -> Option<DateTime<Utc>> {
+    match event.when {
+        When::Timed { start, .. } => Some(start.with_timezone(&Utc)),
+        When::AllDay { .. } => None,
     }
 }
 

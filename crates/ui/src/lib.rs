@@ -7,9 +7,11 @@ mod event_details;
 pub mod fixture;
 mod icons;
 mod note;
+mod recording;
 mod route;
 mod scenes;
 mod shell;
+mod suggestions;
 
 pub use crumble::Crumble;
 pub use scenes::{SCENES, Scene, app, spec};

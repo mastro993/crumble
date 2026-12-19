@@ -59,13 +59,38 @@ impl Crumble {
             }
             failed
         });
-        note.save_failed = note.has_unsaved();
+        let mut saved_recordings = Vec::new();
+        note.unsaved_recordings.retain(|id, recording| {
+            let failed = recording
+                .duration
+                .is_some_and(|duration| notes.finish_recording(id, duration, now).is_err());
+            if !failed {
+                saved_recordings.push(id.clone());
+            }
+            failed
+        });
+        note.save_failed = note.has_unsaved() || !note.unsaved_recordings.is_empty();
         // A rebuilt Agenda listed a Quick note as stored before, so it takes the saved edits.
         for (id, title) in saved_titles {
             self.update_quick_note(&id, |note| note.title = title);
         }
         for (id, memo) in saved_memos {
             self.update_quick_note(&id, |note| note.memo = memo);
+        }
+        for id in saved_recordings {
+            self.transcribe_stopped(&id);
+        }
+    }
+
+    /// Keeps every in-memory copy of the Note `id` in step: the shown one and the Agenda's listed
+    /// one, which a Quick note's row moves by.
+    pub(crate) fn note_changed(&mut self, id: &NoteId, change: impl Fn(&mut Note)) {
+        if let Some(note) = self.note.note.as_mut().filter(|note| &note.id == id) {
+            change(note);
+            let note = note.clone();
+            self.agenda.note_changed(&note);
+        } else {
+            self.update_quick_note(id, change);
         }
     }
 

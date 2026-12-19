@@ -5,10 +5,11 @@ use super::subject::Subject;
 use super::tabs::NoteTab;
 use crate::crumble::Crumble;
 use crate::icons;
+use crate::recording::controls;
 use chrono::Local;
 use crumble_calendar::events::when_text;
 use crumble_theme::{CONTENT_PADDING, SURFACE_RADIUS, Surfaces, kit};
-use rune::{El, ScrollSpec, TextStyle, Tx, col, el, icon, row, text};
+use rune::{Cx, El, ScrollSpec, TextStyle, Tx, col, el, icon, row, text};
 use rune_kit::{Button, ButtonVariant, ControlSize, SegmentedControl, TextArea, TextInput};
 
 /// Widest the view grows, so lines of the Memo stay readable.
@@ -40,7 +41,7 @@ impl Crumble {
 }
 
 /// The content area: the shown Note, or nothing while no row is selected.
-pub(crate) fn content(s: &Crumble, ui: &Surfaces) -> El {
+pub(crate) fn content(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
     let area = el().key(CONTENT_KEY).grow(1.0).h_full();
     let Some(subject) = &s.note.subject else {
         return area;
@@ -58,13 +59,8 @@ pub(crate) fn content(s: &Crumble, ui: &Surfaces) -> El {
                     .color(ui.muted),
             ),
         )
-        .child(card(s, ui))
-        .children(s.note.save_failed.then(|| {
-            text("Couldn't save")
-                .key(FAILED_KEY)
-                .font(k.ty.text_xsmall)
-                .color(ui.danger)
-        }));
+        .child(card(s, cx, ui))
+        .children(under_card(s, cx, ui));
     area.child(
         col()
             .w_full()
@@ -73,6 +69,24 @@ pub(crate) fn content(s: &Crumble, ui: &Surfaces) -> El {
             .scroll(ScrollSpec::default())
             .child(detail),
     )
+}
+
+/// Under the card: the silent-track lines while the Note records, then what failed to save and
+/// to record.
+fn under_card(s: &Crumble, cx: &Cx<Crumble>, ui: &Surfaces) -> Vec<El> {
+    let k = kit(ui.dark);
+    let Some(note) = s.note.shown_note() else {
+        return Vec::new();
+    };
+    let mut lines = controls::silence_lines(s, cx, ui, note);
+    lines.extend(s.note.save_failed.then(|| {
+        text("Couldn't save")
+            .key(FAILED_KEY)
+            .font(k.ty.text_xsmall)
+            .color(ui.danger)
+    }));
+    lines.extend(controls::failed_line(s, ui, note));
+    lines
 }
 
 /// When the Event happens, or when the Quick note is listed.
@@ -115,9 +129,9 @@ fn title(s: &Crumble, ui: &Surfaces, subject: &Subject) -> El {
 }
 
 /// The card: the tab bar over the tab, or what to do when the Event has no Note.
-fn card(s: &Crumble, ui: &Surfaces) -> El {
+fn card(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
     let k = kit(ui.dark);
-    let body = if s.note.has_note() {
+    let body = if let Some(note) = s.note.shown_note() {
         let (tabs, shown) = s.note.tabs();
         let labels: Vec<&str> = tabs.iter().map(|tab| tab.label()).collect();
         let mut bar = SegmentedControl::new(&labels, tabs.iter().position(|tab| *tab == shown))
@@ -130,7 +144,16 @@ fn card(s: &Crumble, ui: &Surfaces) -> El {
             bar = bar.segment_key(index, format!("note-tab-{}", tab.label().to_lowercase()));
         }
         col()
-            .child(row().px(12.0).py(8.0).center_y().child(bar.build(k)))
+            .child(
+                row()
+                    .px(12.0)
+                    .py(8.0)
+                    .gap(8.0)
+                    .center_y()
+                    .child(bar.build(k))
+                    .child(el().grow(1.0))
+                    .children(controls::card_controls(s, cx, ui, note)),
+            )
             .child(el().h(1.0).w_full().fill(ui.edge))
             .child(match shown {
                 NoteTab::Memo => memo(s, ui),
@@ -145,15 +168,20 @@ fn card(s: &Crumble, ui: &Surfaces) -> El {
             .py(40.0)
             .child(text("No note yet").font(k.ty.text_small).color(ui.muted))
             .child(
-                Button::new("New note")
-                    .variant(ButtonVariant::Outline)
-                    .control_size(ControlSize::Small)
-                    .leading(icon(&icons::NOTE_ADD, 14.0).color(ui.ink))
-                    .on_press(|s: &mut Crumble, tx: &mut Tx| {
-                        s.new_note(false, tx.wall_time().into(), tx)
-                    })
-                    .build(k)
-                    .key(NEW_NOTE_KEY),
+                row()
+                    .gap(8.0)
+                    .child(
+                        Button::new("New note")
+                            .variant(ButtonVariant::Outline)
+                            .control_size(ControlSize::Small)
+                            .leading(icon(&icons::NOTE_ADD, 14.0).color(ui.ink))
+                            .on_press(|s: &mut Crumble, tx: &mut Tx| {
+                                s.new_note(false, tx.wall_time().into(), tx)
+                            })
+                            .build(k)
+                            .key(NEW_NOTE_KEY),
+                    )
+                    .child(controls::empty_record(s, ui)),
             )
     };
     col()

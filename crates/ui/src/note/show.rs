@@ -85,6 +85,10 @@ impl Crumble {
             if let Some(memo) = page.unsaved_memos.get(&note.id) {
                 note.memo.clone_from(memo);
             }
+            // Finished, though its length is still to be saved.
+            if let Some(recording) = page.unsaved_recordings.get(&note.id) {
+                note.recording = Some(*recording);
+            }
         }
         page.memo_due = None;
         // The fields keep their focus and history identity; only the text changes.
@@ -95,6 +99,7 @@ impl Crumble {
         page.title.replace_text(title);
         page.memo.replace_text(memo);
         page.note = note;
+        self.show_player();
     }
 
     /// Makes a Quick note when `quick`, else the shown Event's Note, or a Quick note when no
@@ -130,6 +135,13 @@ impl Crumble {
     pub(crate) fn delete_note(&mut self, id: &NoteId, tx: &mut Tx) {
         let now: DateTime<Utc> = tx.wall_time().into();
         let shown = self.note.shown() == Some(id);
+        // The Recording goes with its Note: stop and keep it, so it stays whole if the delete
+        // fails, and close its files before they go. It is not transcribed, as it is going.
+        if self.recording.is_recording(id) {
+            self.stop_recording(tx.wall_time());
+        }
+        self.close_player(id);
+        // rune-migration-6: cancel the Transcript job of `id`.
         if let Err(error) = self.notes.delete(id, now) {
             eprintln!("Could not delete the Note: {error}");
             if shown {
@@ -141,9 +153,12 @@ impl Crumble {
             }
             return;
         }
+        // rune-migration-6: only now cancel the Summary job of `id`, as a Note that stays keeps
+        // its Summary work.
         self.agenda.note_deleted(id);
         self.note.unsaved_titles.remove(id);
         self.note.unsaved_memos.remove(id);
+        self.note.forget_unsaved_recording(id);
         // Clears "Couldn't save" from an earlier failed attempt.
         self.retry_unsaved(now);
         if shown {

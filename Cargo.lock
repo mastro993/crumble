@@ -368,10 +368,13 @@ dependencies = [
 name = "crumble-ui"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "chrono",
+ "crumble-audio",
  "crumble-calendar",
  "crumble-eventkit",
  "crumble-notes",
+ "crumble-notify",
  "crumble-store",
  "crumble-sync",
  "crumble-theme",

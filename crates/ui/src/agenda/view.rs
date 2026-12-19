@@ -54,7 +54,7 @@ pub(crate) fn page(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces, layer: &mut
         .w_full()
         .h_full()
         .child(sidebar::view(s, cx, ui, list(s, cx, ui)))
-        .child(note::content(s, ui))
+        .child(note::content(s, cx, ui))
 }
 
 /// Asks to be drawn again when the list's minute turns, and each second while the Now line shows

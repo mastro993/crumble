@@ -11,6 +11,8 @@ use std::time::SystemTime;
 mod agenda;
 #[path = "screens/note.rs"]
 mod note;
+#[path = "screens/recording.rs"]
+mod recording;
 
 /// A Wednesday at 11:07, so the fixture's overlap, the now line and the opening scroll all show.
 fn now() -> DateTime<Local> {
@@ -70,7 +72,9 @@ fn every_scene_is_listed_once() {
             "agenda",
             "agenda-row-menu",
             "note",
-            "note-empty"
+            "note-empty",
+            "recording",
+            "note-player"
         ]
     );
 }

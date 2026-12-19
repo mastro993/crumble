@@ -4,7 +4,9 @@
 use crate::agenda::AgendaPage;
 use crate::calendar::CalendarPage;
 use crate::note::NotePage;
+use crate::recording::Recording;
 use crate::shell::Shell;
+use crate::suggestions::Suggestions;
 use chrono::{DateTime, Local};
 use crumble_eventkit::Access;
 use crumble_notes::Notes;
@@ -25,6 +27,12 @@ pub struct Crumble {
     pub(crate) calendar: CalendarPage,
     pub(crate) agenda: AgendaPage,
     pub(crate) note: NotePage,
+    /// The running Recording and the Note it is about.
+    pub(crate) recording: Recording,
+    /// The notifications that offer to record a starting meeting.
+    pub(crate) suggestions: Suggestions,
+    /// The handle jobs and macOS's answers report through, set by [`Crumble::connect`].
+    pub(crate) app: Option<AppHandle<Crumble>>,
     /// Whether [`Crumble::attach_live`] ran.
     attached: bool,
 }
@@ -40,6 +48,9 @@ impl Crumble {
             calendar: CalendarPage::new(),
             agenda: AgendaPage::default(),
             note: NotePage::default(),
+            recording: Recording::default(),
+            suggestions: Suggestions::default(),
+            app: None,
             attached: false,
         }
     }
@@ -47,7 +58,16 @@ impl Crumble {
     /// The state of the running app: Crumble's database, and sync types with no reader until
     /// [`Crumble::attach_live`] runs in `on_ready`, after the first frame.
     pub fn live() -> Self {
-        Self::new(Store::open(), Notes::open(), CalendarSync::default())
+        let mut live = Self::new(Store::open(), Notes::open(), CalendarSync::default());
+        live.recording = Recording::live();
+        live.suggestions = Suggestions::live();
+        live
+    }
+
+    /// Lets jobs and macOS's answers report through `app`, as the microphone's does. Done by
+    /// [`Crumble::attach_live`] too; tests call it alone, as it reads nothing from the Mac.
+    pub fn connect(&mut self, app: &AppHandle<Crumble>) {
+        self.app = Some(app.clone());
     }
 
     /// Starts reading EventKit: the access, the Accounts and Calendars, and the Calendar page's
@@ -57,12 +77,25 @@ impl Crumble {
             return;
         }
         self.attached = true;
+        self.connect(app);
+        // Recordings a crash cut short keep what their files hold, before anything records.
+        let now = std::time::SystemTime::now().into();
+        if let Err(error) = self
+            .notes
+            .recover_recordings(crumble_audio::recorded_length, now)
+        {
+            eprintln!("Could not recover the Recordings left unfinished: {error:#}");
+        }
         let handle = app.clone();
         let waker: rune::Waker = Arc::new(move || handle.wake());
         self.calendars.attach(waker.clone());
         self.calendar.events.attach(waker.clone());
-        self.agenda.events.attach(waker);
+        self.agenda.events.attach(waker.clone());
+        self.suggestions.attach(waker);
         self.refresh_events(false);
+        self.read_notification_status();
+        // The first poll starts the minute check, and reads today's Events.
+        app.wake();
     }
 
     /// Shows or hides the sidebar of the page on screen; only the Agenda page has one.
@@ -104,8 +137,19 @@ impl Crumble {
         let landed = self.calendar.events.poll();
         let agenda = self.poll_agenda(now, tx);
         let note = self.poll_note(tx.clock(), now.with_timezone(&chrono::Utc));
+        let recording = self.poll_recording(tx);
+        let playing = self.poll_player(tx);
         let toast = self.shell.expire_toast(now.into());
-        polled.changed || cleared || landed || agenda || note || toast
+        let suggestions = self.poll_suggestions(now, polled, tx);
+        polled.changed
+            || cleared
+            || landed
+            || agenda
+            || note
+            || recording
+            || playing
+            || toast
+            || suggestions
     }
 }
 
