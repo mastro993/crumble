@@ -2,8 +2,10 @@
 
 mod calendar;
 mod crumble;
+mod event_details;
 pub mod fixture;
 mod icons;
+mod open_event;
 mod route;
 mod scenes;
 mod shell;

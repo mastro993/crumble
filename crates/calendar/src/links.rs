@@ -58,8 +58,9 @@ fn is_web_link(text: &str) -> bool {
     })
 }
 
-/// `text` with its line breaks and runs of spaces turned into single spaces. GPUI clamps only
-/// wrapped lines, so a description of many short lines would otherwise grow the card unclamped.
+/// `text` with its line breaks and runs of spaces turned into single spaces. The card's line clamp
+/// counts wrapped lines only, so a description of many short lines would otherwise grow the card
+/// unclamped.
 pub fn one_paragraph(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }

@@ -3,6 +3,7 @@
 use crate::crumble::{Crumble, poll};
 use crate::route::Route;
 use crate::shell;
+use crumble_calendar::CalendarView;
 use rune::AppSpec;
 
 /// A scene: a name and how it changes the initial state.
@@ -15,8 +16,21 @@ pub const SCENES: &[Scene] = &[
         s.shell.navigate(Route::Calendar);
         s.shell.navigate(Route::Home);
     }),
-    ("calendar-week", |s| s.shell.navigate(Route::Calendar)),
+    ("calendar-week", |s| calendar(s, CalendarView::Week)),
+    ("calendar-month", |s| calendar(s, CalendarView::Month)),
+    ("calendar-year", |s| calendar(s, CalendarView::Year)),
+    // The details card of the Design review, open beside its Month view line.
+    ("event-card", |s| {
+        calendar(s, CalendarView::Month);
+        s.show_card("review");
+    }),
 ];
+
+/// The Calendar page in `view`.
+fn calendar(s: &mut Crumble, view: CalendarView) {
+    s.shell.navigate(Route::Calendar);
+    s.show_calendar_view(view);
+}
 
 /// The window's spec. The initial state comes from the caller (`App::init`): the fixture when
 /// headless, the live state otherwise.

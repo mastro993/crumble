@@ -9,17 +9,23 @@ use crumble_theme::{
     HEADER_HEIGHT, PANEL_INSET, SURFACE_RADIUS, Surfaces, kit, panel_shadow, surfaces,
 };
 use rune::{Cx, El, Icon, col, el, row, text};
-use rune_kit::{IconButton, IconButtonVariant};
+use rune_kit::{IconButton, IconButtonVariant, root};
 
 /// Space between the traffic lights and the first header button.
 const HEADER_LEADING_GAP: f32 = 8.0;
+/// Space between the last header control and the window's trailing edge.
+const HEADER_TRAILING_GAP: f32 = 12.0;
 /// Gap between header buttons.
 const HEADER_GAP: f32 = 2.0;
 
 /// `AppSpec::view`: the header across the top, then the rail and the panel under it.
 pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
     let ui = surfaces(cx.system_dark());
-    col()
+    let mut layer = Vec::new();
+    if s.shell.route == Route::Calendar {
+        calendar::card_overlay(s, cx, ui, kit(ui.dark), &mut layer);
+    }
+    let body = col()
         .key("shell")
         .w_full()
         .h_full()
@@ -32,7 +38,8 @@ pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
                 .min_h(0.0)
                 .child(rail::view(s, ui))
                 .child(panel(s, cx, ui)),
-        )
+        );
+    root(body, layer)
 }
 
 /// The 42 pt header. Empty space in it moves the window and zooms it on a double click; its
@@ -81,7 +88,16 @@ fn header(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
                 .child(calendar::period_nav(s, ui)),
         );
     }
-    bar.child(leading)
+    bar = bar.child(leading);
+    if s.shell.route == Route::Calendar {
+        // No spacer: an element after the centred row would cover its buttons. The switch is
+        // pushed to the trailing end by the bar itself.
+        bar = bar.justify_between().child(
+            el().mr(HEADER_TRAILING_GAP)
+                .child(calendar::view_switch(s, ui)),
+        );
+    }
+    bar
 }
 
 /// A back or forward arrow, dimmed while there is nowhere to go. Dimmed or not it keeps its

@@ -6,6 +6,10 @@ use crumble_ui::{Crumble, SCENES, SIZE, fixture, spec};
 use rune::{App, Env, Runtime};
 use std::time::SystemTime;
 
+// A target's root file looks for its modules beside it, so each area names its own file.
+#[path = "screens/calendar.rs"]
+mod calendar;
+
 /// A Wednesday at 11:07, so the fixture's overlap, the now line and the opening scroll all show.
 fn now() -> DateTime<Local> {
     match Local.with_ymd_and_hms(2026, 1, 14, 11, 7, 0).single() {
@@ -56,7 +60,16 @@ fn label_of(labels: &[(String, Option<String>)], key: &str) -> Option<String> {
 #[test]
 fn every_scene_is_listed_once() {
     let names: Vec<_> = SCENES.iter().map(|(name, _)| *name).collect();
-    assert_eq!(names, ["shell", "calendar-week"]);
+    assert_eq!(
+        names,
+        [
+            "shell",
+            "calendar-week",
+            "calendar-month",
+            "calendar-year",
+            "event-card"
+        ]
+    );
 }
 
 #[test]
@@ -107,19 +120,11 @@ fn the_calendar_week_scene_places_events_and_opens_at_eight() {
 
 /// A press and release at the middle of the element keyed `key`, then two frames.
 fn click(runtime: &mut Runtime<Crumble>, key: &str) {
-    let Some(bounds) = runtime
-        .accessibility_tree()
-        .nodes
-        .iter()
-        .find(|(_, node)| node.author_id() == Some(key))
-        .and_then(|(_, node)| node.bounds())
-    else {
+    let Some([x0, y0, x1, y1]) = calendar::bounds(runtime, key) else {
         panic!("nothing keyed {key} to click");
     };
-    let (x, y) = (
-        ((bounds.x0 + bounds.x1) / 2.0) as f32,
-        ((bounds.y0 + bounds.y1) / 2.0) as f32,
-    );
+    let (x, y) = (((x0 + x1) / 2.0) as f32, ((y0 + y1) / 2.0) as f32);
+    runtime.pointer_move(x, y);
     runtime.pointer_down(x, y);
     runtime.pointer_up(x, y);
     runtime.frame(0.0);

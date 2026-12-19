@@ -1,4 +1,4 @@
-//! Calendar logic that needs no GPUI: Calendar views and their Periods, where Events fall on
+//! Calendar logic that needs no UI toolkit: Calendar views and their Periods, where Events fall on
 //! the Calendar page, what the Agenda page lists and reads, which Events to suggest recording,
 //! and the links in an Event's description. Everything here is plain data and pure functions;
 //! EventKit reads stay with the caller.

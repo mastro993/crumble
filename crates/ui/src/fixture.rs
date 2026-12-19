@@ -3,7 +3,9 @@
 
 use crate::crumble::Crumble;
 use chrono::{DateTime, Duration, Local, NaiveDate, NaiveTime, TimeZone};
-use crumble_eventkit::{Access, Account, Calendar, Event, Provider, When};
+use crumble_eventkit::{
+    Access, Account, Calendar, Event, Join, Participant, Provider, Response, When,
+};
 use crumble_store::Store;
 use crumble_sync::{CalendarEvents, CalendarSync};
 
@@ -69,6 +71,23 @@ fn event(id: &str, calendar_id: &str, title: &str, when: When) -> Event {
     }
 }
 
+/// A Google Meet link, which Join shows only for an Event happening today that has not ended.
+fn meet(room: &str) -> Join {
+    Join {
+        url: format!("https://meet.example.com/{room}"),
+        service: "Google Meet",
+    }
+}
+
+fn participant(name: &str, response: Response, organizer: bool, you: bool) -> Participant {
+    Participant {
+        name: name.into(),
+        response,
+        organizer,
+        you,
+    }
+}
+
 fn timed(date: NaiveDate, from: (u32, u32), to: (u32, u32)) -> When {
     When::Timed {
         start: at(date, from.0, from.1),
@@ -76,23 +95,42 @@ fn timed(date: NaiveDate, from: (u32, u32), to: (u32, u32)) -> When {
     }
 }
 
-/// Events in the days around `today`: two that overlap, a short one, one across midnight, and an
-/// all-day one.
+/// Events in the days around `today`: two that overlap, one with a description, participants and
+/// a meeting link, a short one, one across midnight, an all-day one, and a day with more Events
+/// than Month view lists.
 fn events(today: NaiveDate) -> Vec<Event> {
     let day = |offset: i64| today + Duration::days(offset);
     vec![
-        event(
-            "standup",
-            "work-cal",
-            "Standup",
-            timed(today, (9, 30), (10, 0)),
-        ),
-        event(
-            "review",
-            "work-cal",
-            "Design review",
-            timed(today, (10, 0), (11, 30)),
-        ),
+        Event {
+            join: Some(meet("standup")),
+            ..event(
+                "standup",
+                "work-cal",
+                "Standup",
+                timed(today, (9, 30), (10, 0)),
+            )
+        },
+        Event {
+            description: Some(
+                "Walk through the new onboarding screens.\n\nBring questions on the empty \
+                 states, the permission prompts and the copy, and read the notes before we start."
+                    .into(),
+            ),
+            join: Some(meet("design-review")),
+            participants: vec![
+                participant("Ada Lovelace", Response::Accepted, true, false),
+                participant("You", Response::Accepted, false, true),
+                participant("Grace Hopper", Response::Declined, false, false),
+                participant("Alan Turing", Response::Tentative, false, false),
+                participant("Edsger Dijkstra", Response::Pending, false, false),
+            ],
+            ..event(
+                "review",
+                "work-cal",
+                "Design review",
+                timed(today, (10, 0), (11, 30)),
+            )
+        },
         event(
             "coffee",
             "home-cal",
@@ -111,12 +149,15 @@ fn events(today: NaiveDate) -> Vec<Event> {
             "Quick sync",
             timed(today, (15, 0), (15, 15)),
         ),
-        event(
-            "planning",
-            "work-cal",
-            "Planning",
-            timed(day(1), (14, 0), (16, 0)),
-        ),
+        Event {
+            join: Some(meet("planning")),
+            ..event(
+                "planning",
+                "work-cal",
+                "Planning",
+                timed(day(1), (14, 0), (16, 0)),
+            )
+        },
         event(
             "late",
             "home-cal",
@@ -125,6 +166,31 @@ fn events(today: NaiveDate) -> Vec<Event> {
                 start: at(day(-1), 22, 0),
                 end: at(today, 1, 0),
             },
+        ),
+        event(
+            "busy-1",
+            "home-cal",
+            "Breakfast",
+            timed(day(3), (8, 0), (9, 0)),
+        ),
+        event(
+            "busy-2",
+            "work-cal",
+            "Workshop",
+            timed(day(3), (10, 0), (12, 0)),
+        ),
+        event("busy-3", "home-cal", "Gym", timed(day(3), (13, 0), (14, 0))),
+        event(
+            "busy-4",
+            "work-cal",
+            "Retro",
+            timed(day(3), (15, 0), (16, 0)),
+        ),
+        event(
+            "busy-5",
+            "home-cal",
+            "Dinner",
+            timed(day(3), (19, 0), (21, 0)),
         ),
         event(
             "offsite",
