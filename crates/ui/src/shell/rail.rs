@@ -66,7 +66,12 @@ fn nav_button(route: Route, selected: bool, ui: &Surfaces) -> El {
         .label(title)
         .help(title)
         .help_side(Side::Right)
-        .on_press(move |s: &mut Crumble| s.shell.navigate(route.clone()))
+        .on_press(move |s: &mut Crumble| {
+            s.shell.navigate(route.clone());
+            if route == Route::Settings {
+                s.settings_shown();
+            }
+        })
         .child(icon(if selected { solid } else { plain }, ICON_SIZE).color(ink))
 }
 

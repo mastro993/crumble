@@ -3,6 +3,7 @@
 
 use crate::calendar::CalendarPage;
 use crate::calendars_popover::CalendarsPopover;
+use crate::local_models::LocalModels;
 use crate::settings::SettingsPage;
 use crate::shell::Shell;
 use crumble_eventkit::Access;
@@ -21,6 +22,9 @@ pub struct Crumble {
     pub(crate) calendar: CalendarPage,
     pub(crate) settings: SettingsPage,
     pub(crate) popover: CalendarsPopover,
+    pub(crate) local_models: LocalModels,
+    /// The handle jobs report through, set by [`Crumble::connect`].
+    pub(crate) app: Option<AppHandle<Crumble>>,
     /// Whether [`Crumble::attach_live`] ran.
     attached: bool,
 }
@@ -35,6 +39,8 @@ impl Crumble {
             calendar: CalendarPage::new(),
             settings: SettingsPage::default(),
             popover: CalendarsPopover::default(),
+            local_models: LocalModels::default(),
+            app: None,
             attached: false,
         }
     }
@@ -42,7 +48,15 @@ impl Crumble {
     /// The state of the running app: Crumble's database, and sync types with no reader until
     /// [`Crumble::attach_live`] runs in `on_ready`, after the first frame.
     pub fn live() -> Self {
-        Self::new(Store::open(), CalendarSync::default())
+        let mut live = Self::new(Store::open(), CalendarSync::default());
+        live.local_models = LocalModels::open();
+        live
+    }
+
+    /// Lets jobs report through `app`, as downloads do. Done by [`Crumble::attach_live`] too;
+    /// tests and fixtures call it alone, as it reads nothing from the Mac.
+    pub fn connect(&mut self, app: &AppHandle<Crumble>) {
+        self.app = Some(app.clone());
     }
 
     /// Starts reading EventKit: the access, the Accounts and Calendars, and the Calendar page's
@@ -52,6 +66,7 @@ impl Crumble {
             return;
         }
         self.attached = true;
+        self.connect(app);
         let handle = app.clone();
         let waker: rune::Waker = Arc::new(move || handle.wake());
         self.calendars.attach(waker.clone());

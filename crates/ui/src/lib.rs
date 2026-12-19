@@ -6,6 +6,7 @@ mod calendars_popover;
 mod crumble;
 pub mod fixture;
 mod icons;
+mod local_models;
 mod route;
 mod scenes;
 mod settings;

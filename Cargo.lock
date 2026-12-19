@@ -371,10 +371,13 @@ dependencies = [
  "chrono",
  "crumble-calendar",
  "crumble-eventkit",
+ "crumble-local-models",
  "crumble-notify",
+ "crumble-remote",
  "crumble-store",
  "crumble-sync",
  "crumble-theme",
+ "crumble-transcribe",
  "rune",
  "rune-kit",
 ]

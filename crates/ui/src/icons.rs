@@ -33,4 +33,12 @@ icons! {
     TICK = "Tick02Icon.svg",
     CHEVRON_LEFT = "ArrowLeft01Icon.svg",
     CHEVRON_RIGHT = "ArrowRight01Icon.svg",
+    CPU = "CpuIcon.svg",
+    SEARCH = "Search01Icon.svg",
+    STAR = "solid/StarIcon.svg",
+    DELETE = "Delete02Icon.svg",
+    AUDIO_WAVE = "AudioWave01Icon.svg",
+    GLOBE = "Globe02Icon.svg",
+    SORT_ASCENDING = "Sorting02Icon.svg",
+    SORT_DESCENDING = "Sorting01Icon.svg",
 }

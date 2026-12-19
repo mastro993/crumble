@@ -100,6 +100,7 @@ fn content(s: &Crumble, k: &Kit, ui: &Surfaces, layer: &mut Vec<El>) -> El {
         SettingsSection::General => general::view(s, k, ui, layer),
         SettingsSection::Calendars => calendars::view(s, k, ui),
         SettingsSection::Recording => recording::view(s, k, ui),
+        SettingsSection::LocalModels => crate::local_models::view(s, k, ui, layer),
     };
     let column = col()
         .key(format!("settings-{}", section.key()))

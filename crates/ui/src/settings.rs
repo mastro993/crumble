@@ -1,7 +1,7 @@
 //! The Settings page: a sidebar of sections on the shared width, and the picked section beside it.
 
 mod calendars;
-mod form;
+pub(crate) mod form;
 mod general;
 mod page;
 mod recording;
@@ -96,6 +96,15 @@ impl Crumble {
     /// Shows `section` beside the sidebar. Not recorded for Back.
     pub(crate) fn pick_settings_section(&mut self, section: SettingsSection) {
         self.settings.section = section;
+        self.settings_shown();
+    }
+
+    /// Follows Settings showing a section, as it opens however it is reached or a section is
+    /// picked: reads the models folder again, so a Local Model deleted in Finder drops out.
+    pub(crate) fn settings_shown(&mut self) {
+        if self.settings.section == SettingsSection::LocalModels {
+            self.local_models.shown();
+        }
     }
 
     /// Makes an Alias field for each Account that has none, holding its saved Alias, so a view

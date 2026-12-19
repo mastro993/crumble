@@ -12,12 +12,15 @@ pub(crate) enum SettingsSection {
     General,
     Calendars,
     Recording,
+    LocalModels,
 }
 
 impl SettingsSection {
     /// The sidebar's groups, each a label over its sections, in the order they show.
-    pub(crate) const GROUPS: &'static [(&'static str, &'static [Self])] =
-        &[("App", &[Self::General, Self::Calendars, Self::Recording])];
+    pub(crate) const GROUPS: &'static [(&'static str, &'static [Self])] = &[
+        ("App", &[Self::General, Self::Calendars, Self::Recording]),
+        ("AI", &[Self::LocalModels]),
+    ];
 
     /// The section's name, in the sidebar and over its settings.
     pub(crate) fn title(self) -> &'static str {
@@ -25,6 +28,7 @@ impl SettingsSection {
             Self::General => "General",
             Self::Calendars => "Calendars",
             Self::Recording => "Recording",
+            Self::LocalModels => "Local Models",
         }
     }
 
@@ -34,6 +38,7 @@ impl SettingsSection {
             Self::General => "general",
             Self::Calendars => "calendars",
             Self::Recording => "recording",
+            Self::LocalModels => "local-models",
         }
     }
 
@@ -42,6 +47,7 @@ impl SettingsSection {
             Self::General => &icons::SETTINGS,
             Self::Calendars => &icons::CALENDARS,
             Self::Recording => &icons::MIC,
+            Self::LocalModels => &icons::CPU,
         }
     }
 }
@@ -62,7 +68,8 @@ mod tests {
             [
                 SettingsSection::General,
                 SettingsSection::Calendars,
-                SettingsSection::Recording
+                SettingsSection::Recording,
+                SettingsSection::LocalModels
             ]
         );
     }

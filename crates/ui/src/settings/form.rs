@@ -11,9 +11,9 @@ pub(super) const PAGE_PADDING: f32 = 40.0;
 /// Space between the section's title and its first heading.
 pub(super) const TITLE_GAP: f32 = 32.0;
 /// Space between one group and the next.
-pub(super) const GROUP_GAP: f32 = 44.0;
+pub(crate) const GROUP_GAP: f32 = 44.0;
 /// Space between a heading and its card.
-pub(super) const HEADING_GAP: f32 = 16.0;
+pub(crate) const HEADING_GAP: f32 = 16.0;
 /// Space between a card's edge and a row's content, above and below.
 pub(super) const ROW_PADDING: f32 = 14.0;
 /// Strength of the hairline between rows, a step fainter than the card's edge.
