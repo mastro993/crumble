@@ -307,3 +307,68 @@ fn a_transcript_line_seeks_the_player() {
         Some(Duration::from_secs(125))
     );
 }
+
+#[test]
+fn the_download_of_apples_speech_model_shows_its_percent() {
+    let (mut runtime, id) = recorded();
+    script(&runtime.state).hold();
+    runtime.state.transcribe(id.clone(), None, true);
+    open_tab(&mut runtime);
+    // The job has begun and waits at the gate, so it reports nothing more.
+    assert!(pump(&mut runtime, |r| r
+        .state
+        .transcription
+        .job(&id)
+        .is_some_and(|job| job.stage == Stage::Transcribing(0.5))));
+    // The script never downloads a model, so the job's stage is set as the job would report it.
+    let stage = Stage::Downloading {
+        language: "English (United States)".to_owned(),
+        fraction: 0.42,
+    };
+    let attempt = match runtime.state.transcription.running.as_ref() {
+        Some(job) => job.attempt,
+        None => panic!("the job runs"),
+    };
+    assert!(
+        runtime.state.transcription_stage(&id, attempt, stage),
+        "the shown Note's stage changed"
+    );
+    redraw(&mut runtime);
+    assert_eq!(
+        text_of(&runtime, STATUS_KEY).as_deref(),
+        Some("Downloading the speech model for English (United States)… 42%")
+    );
+    assert!(has(&runtime, PROGRESS_KEY));
+    script(&runtime.state).open();
+    assert!(pump(&mut runtime, |r| !r.state.transcription.busy(&id)));
+}
+
+#[test]
+fn each_failure_says_what_went_wrong_in_a_sentence() {
+    let said = |failure: Failure| failure.message();
+    assert_eq!(
+        said(Failure::Download),
+        "Couldn't download the speech model."
+    );
+    assert_eq!(
+        said(Failure::Save {
+            provider: Provider::Apple
+        }),
+        "Couldn't save the Transcript."
+    );
+    assert_eq!(
+        said(Failure::Transcribe {
+            message: None,
+            provider: Provider::Apple
+        }),
+        "Couldn't transcribe this recording."
+    );
+    assert_eq!(
+        Failure::Save {
+            provider: Provider::OpenAi
+        }
+        .provider(),
+        Provider::OpenAi,
+        "Try again uses the Provider that failed"
+    );
+}

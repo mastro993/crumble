@@ -22,7 +22,7 @@ pub(crate) fn now() -> DateTime<Local> {
 pub(crate) fn script(state: &Crumble) -> Arc<Script> {
     match &state.engines {
         Engines::Scripted(script) => script.clone(),
-        Engines::Mac => panic!("a test's jobs run on a script, never on the Mac"),
+        Engines::Mac | Engines::Silent => panic!("a test's jobs run on a script"),
     }
 }
 

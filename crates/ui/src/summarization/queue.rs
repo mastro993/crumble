@@ -25,6 +25,7 @@ impl Engines {
             Engines::Mac => summarizer
                 .summarize(transcript, progress)
                 .map_err(|error| error.to_string()),
+            Engines::Silent => Err("Fixtures make no Summaries.".to_owned()),
             #[cfg(test)]
             Engines::Scripted(script) => {
                 if let Ok(mut ran) = script.summarized.lock() {

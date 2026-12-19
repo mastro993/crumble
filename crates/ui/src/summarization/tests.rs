@@ -270,3 +270,32 @@ fn a_new_transcript_replaces_the_summary_with_a_new_one() {
         && r.state.summarization.running.is_none()));
     assert!(shown(&runtime).summary.is_some());
 }
+
+#[test]
+fn a_failed_summary_shows_its_error_above_the_one_the_note_already_had() {
+    let (mut runtime, id) = transcript_only();
+    runtime.click(START_KEY);
+    assert!(pump(&mut runtime, |r| shown(r).summary.is_some()));
+    if let Ok(mut next) = script(&runtime.state).summaries.lock() {
+        next.push_back(Err(anyhow::anyhow!("The model is busy.")));
+    }
+    runtime.state.summarize(id, Some(Provider::Apple));
+    assert!(pump(&mut runtime, |r| has(r, RETRY_KEY)));
+    assert!(
+        has(&runtime, TEXT_KEY),
+        "the old Summary stays below the error"
+    );
+}
+
+#[test]
+fn a_transcript_with_no_speech_is_not_summarized_and_has_no_summary_tab() {
+    let (mut runtime, id) = crate::engines::harness::recorded();
+    // The script's default Transcript has no segments.
+    runtime.state.transcribe(id.clone(), None, true);
+    assert!(pump(&mut runtime, |r| shown(r).transcript.is_some()
+        && !r.state.transcription.busy(&id)));
+    redraw(&mut runtime);
+    assert!(!has(&runtime, "note-tab-summary"));
+    assert!(has(&runtime, "note-tab-transcript"));
+    assert_eq!(summarized(&runtime), 0);
+}

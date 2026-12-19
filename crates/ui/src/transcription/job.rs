@@ -28,6 +28,10 @@ impl Engines {
         let (provider, model) = (transcriber.provider(), transcriber.model().to_owned());
         let result = match self {
             Engines::Mac => make_transcript(transcriber, dir, locale, stage),
+            Engines::Silent => Err(Failure::Transcribe {
+                message: None,
+                provider,
+            }),
             #[cfg(test)]
             Engines::Scripted(script) => {
                 if let Ok(mut ran) = script.transcribed.lock() {

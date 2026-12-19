@@ -145,3 +145,21 @@ fn the_notes_menu_offers_the_providers_that_are_ready_to_transcribe() {
         "not downloaded"
     );
 }
+
+#[test]
+fn try_again_on_a_remote_model_asks_for_consent_too() {
+    let (mut runtime, id) = with_remote();
+    let failure = crate::transcription::Failure::Transcribe {
+        message: Some("The server said no.".to_owned()),
+        provider: Provider::OpenAi,
+    };
+    runtime
+        .state
+        .transcription
+        .failed
+        .insert(id.clone(), failure);
+    open_tab(&mut runtime);
+    runtime.click(crate::transcription::view::RETRY_KEY);
+    assert!(has(&runtime, CONSENT_SEND_KEY));
+    assert_eq!(transcribed(&runtime), 0, "nothing was sent");
+}
