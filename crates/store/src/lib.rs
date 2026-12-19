@@ -40,7 +40,9 @@ impl Store {
         }
     }
 
-    fn in_memory() -> Self {
+    /// A store in an in-memory database, which nothing outside the process sees or keeps: for
+    /// fixtures, tests, and the fallback when the file cannot be opened.
+    pub fn in_memory() -> Self {
         match crumble_db::open(":memory:").and_then(Self::read) {
             Ok(store) => store,
             Err(error) => {
