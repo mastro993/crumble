@@ -25,4 +25,10 @@ icons! {
     SETTINGS_SELECTED = "solid/Settings01Icon.svg",
     CHEVRON_LEFT = "ArrowLeft01Icon.svg",
     CHEVRON_RIGHT = "ArrowRight01Icon.svg",
+    ACCEPTED = "Tick02Icon.svg",
+    MAYBE = "HelpCircleIcon.svg",
+    DECLINED = "Cancel01Icon.svg",
+    DELEGATED = "ArrowTurnForwardIcon.svg",
+    AWAITING = "Clock01Icon.svg",
+    VIDEO = "Video01Icon.svg",
 }

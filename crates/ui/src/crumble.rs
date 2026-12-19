@@ -25,10 +25,10 @@ impl Crumble {
     /// State around `store` and `calendars`, on the Home page.
     pub(crate) fn new(store: Store, calendars: CalendarSync) -> Self {
         Self {
+            calendar: CalendarPage::new(store.calendar_view()),
             store,
             calendars,
             shell: Shell::default(),
-            calendar: CalendarPage::new(),
             attached: false,
         }
     }
@@ -94,8 +94,8 @@ fn reread(polled: Polled) -> Option<bool> {
 }
 
 /// `AppSpec::poll`: [`Crumble::poll`], drawing without animation when it changed anything.
-pub(crate) fn poll(s: &mut Crumble, _: f64, tx: &mut Tx) -> bool {
-    let changed = s.poll();
+pub(crate) fn poll(s: &mut Crumble, clock: f64, tx: &mut Tx) -> bool {
+    let changed = s.poll() | s.poll_card(clock, tx);
     if changed {
         tx.instant();
     }

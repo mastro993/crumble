@@ -1,13 +1,15 @@
 //! Week view: an hourly grid from 00:00 to 24:00 that scrolls on its own, with the Events of the
 //! week placed over its days and the current time marked across them.
 
+use super::chip::{Kind, Shown, chip, shown};
+use super::grid::{day_number, hairline, weekend_fill};
 use crate::crumble::Crumble;
 use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, Timelike};
 use crumble_calendar::events::{columns, day_order, minutes_on, on_day};
 use crumble_calendar::period::{is_weekend, week_days, week_start};
-use crumble_eventkit::{Event, When};
+use crumble_eventkit::When;
 use crumble_theme::{SURFACE_RADIUS, Surfaces, kit};
-use rune::{Color, Cx, El, GridTrack, ScrollSpec, col, el, row, text};
+use rune::{Cx, El, GridTrack, ScrollSpec, col, el, row, text};
 use rune_kit::Kit;
 use std::time::SystemTime;
 
@@ -16,7 +18,7 @@ const HOUR_GUTTER: f32 = 56.0;
 /// Short Events draw at least this tall so they stay clickable.
 const MIN_BLOCK_MINUTES: f32 = 22.0;
 /// Space after a block, and between it and the next one below.
-const BLOCK_GAP_X: f32 = 6.0;
+pub(super) const BLOCK_GAP_X: f32 = 6.0;
 const BLOCK_GAP_Y: f32 = 4.0;
 /// Blocks shorter than this show only their title.
 const TWO_LINE_HEIGHT: f32 = 36.0;
@@ -25,16 +27,9 @@ const NOW_DOT: f32 = 8.0;
 const NOW_LABEL: f32 = 16.0;
 /// All-day Events listed per day before "+N more".
 const ALL_DAY_LINES: usize = 2;
-const ALL_DAY_LINE_HEIGHT: f32 = 18.0;
 /// Where the hours open: 08:00.
 pub(super) const OPENING_SCROLL: f32 = 8.0 * HOUR_HEIGHT;
 const HOURS_KEY: &str = "week-hours";
-
-/// An Event with the color of its Account.
-struct Shown<'a> {
-    event: &'a Event,
-    color: Color,
-}
 
 pub(super) fn view(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
     let k = kit(ui.dark);
@@ -70,53 +65,11 @@ pub(super) fn view(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
     frame.child(hours(&days, &shown, now, now_minutes, ui, k))
 }
 
-/// The Events of the shown Calendars with their Account's color; an Event whose Calendar is
-/// gone is dropped.
-fn shown<'a>(s: &'a Crumble, ui: &Surfaces) -> Vec<Shown<'a>> {
-    s.calendar
-        .events
-        .events()
-        .iter()
-        .filter_map(|event| {
-            let calendar = s
-                .calendars
-                .calendars()
-                .iter()
-                .find(|c| c.id == event.calendar_id)?;
-            let (dark, light) = s.store.account_color(&calendar.account_id).tones();
-            Some(Shown {
-                event,
-                color: Color::srgb(if ui.dark { dark } else { light }),
-            })
-        })
-        .collect()
-}
-
-fn weekend_fill(ui: &Surfaces) -> Color {
-    ui.fill.alpha(0.5)
-}
-
-/// A hairline on the given side of the element, as `[top, right, bottom, left]`.
-fn hairline(widths: [f32; 4], ui: &Surfaces) -> impl FnOnce(El) -> El + use<> {
-    let edge = ui.edge;
-    move |el| el.border_sides(widths, edge)
-}
-
 /// Weekday names and day numbers; today's number is circled in the primary color.
 fn day_names(days: &[NaiveDate], today: NaiveDate, ui: &Surfaces, k: &Kit) -> El {
     let mut header = row().key("week-days").w_full().pl(HOUR_GUTTER);
     for &date in days {
-        let is_today = date == today;
-        let number = text(date.day().to_string())
-            .key(format!("week/{date}/number"))
-            .font(k.ty.text_small)
-            .color(if is_today { ui.page } else { ui.ink });
-        let number = row().size(24.0, 24.0).center().radius(12.0).child(number);
-        let number = if is_today {
-            number.fill(ui.primary)
-        } else {
-            number
-        };
+        let number = day_number(date, today, 24.0, false, ui, k).key(format!("week/{date}/number"));
         let cell = row()
             .key(format!("week/{date}/name"))
             .grow(1.0)
@@ -165,7 +118,7 @@ fn all_day_strip(days: &[NaiveDate], shown: &[Shown], ui: &Surfaces, k: &Kit) ->
             .gap(1.0);
         for event in day.into_iter().take(ALL_DAY_LINES) {
             if let Some(shown) = all_day.iter().find(|s| std::ptr::eq(s.event, event)) {
-                cell = cell.child(bar(shown, date, ui, k));
+                cell = cell.child(chip(shown, "week", date, Kind::Bar, ui, k));
             }
         }
         if more > 0 {
@@ -184,29 +137,6 @@ fn all_day_strip(days: &[NaiveDate], shown: &[Shown], ui: &Surfaces, k: &Kit) ->
         });
     }
     Some(hairline([0.0, 0.0, 1.0, 0.0], ui)(strip))
-}
-
-fn title_of(event: &Event) -> String {
-    if event.title.is_empty() {
-        "(No title)".into()
-    } else {
-        event.title.clone()
-    }
-}
-
-/// An all-day Event: a bar tinted with its color.
-fn bar(shown: &Shown, date: NaiveDate, ui: &Surfaces, k: &Kit) -> El {
-    let title = title_of(shown.event);
-    row()
-        .key(format!("week/{date}/{}", shown.event.id))
-        .label(title.clone())
-        .w_full()
-        .h(ALL_DAY_LINE_HEIGHT)
-        .px(4.0)
-        .center_y()
-        .radius(4.0)
-        .fill(shown.color.alpha(0.22))
-        .child(text(title).font(k.ty.text_xsmall).color(ui.ink).truncate())
 }
 
 /// The scrolling hours: lines and labels, the day columns with their Events, and the red line.
@@ -339,50 +269,13 @@ fn day_blocks(date: NaiveDate, shown: &[Shown], ui: &Surfaces, k: &Kit) -> El {
                 .w_full()
                 .h(height)
                 .grid_columns(&tracks)
-                .child(block(shown, date, one_line, ui, k).grid_place(column, 1, 0, 1)),
+                .child(
+                    chip(shown, "week", date, Kind::Block { one_line }, ui, k)
+                        .grid_place(column, 1, 0, 1),
+                ),
         );
     }
     day
-}
-
-/// A timed Event: its title and start time on a tinted block with a bar of its color.
-fn block(shown: &Shown, date: NaiveDate, one_line: bool, ui: &Surfaces, k: &Kit) -> El {
-    let title = title_of(shown.event);
-    let mut lines = col()
-        .grow(1.0)
-        .min_w(0.0)
-        .px(4.0)
-        .py(if one_line { 0.0 } else { 2.0 });
-    lines = if one_line {
-        lines.justify_center()
-    } else {
-        lines
-    };
-    lines = lines.child(
-        text(title.clone())
-            .font(k.ty.text_xsmall_medium)
-            .color(ui.ink)
-            .truncate(),
-    );
-    if let (false, When::Timed { start, .. }) = (one_line, shown.event.when) {
-        lines = lines.child(
-            text(start.format("%H:%M").to_string())
-                .font(k.ty.text_xsmall)
-                .color(ui.muted)
-                .truncate(),
-        );
-    }
-    row()
-        .key(format!("week/{date}/{}", shown.event.id))
-        .label(title)
-        .w_full()
-        .h_full()
-        .mr(BLOCK_GAP_X)
-        .radius(4.0)
-        .clip_rounded(4.0)
-        .fill(shown.color.alpha(0.22))
-        .child(el().w(3.0).h_full().fill(shown.color))
-        .child(lines)
 }
 
 /// The current time across the week, over the Events: a hairline on every day, thicker on today
