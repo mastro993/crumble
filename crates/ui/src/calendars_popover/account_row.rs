@@ -1,6 +1,5 @@
 //! One Account's row in the popover: a checkbox in its color, its name, and the drag to move it.
 
-use super::ROW_GAP;
 use crate::account_color::tint;
 use crate::crumble::Crumble;
 use crate::icons;
@@ -69,5 +68,3 @@ fn checkbox(shown: bool, color: Color, ui: &Surfaces) -> El {
         base.border(1.5, color)
     }
 }
-
-const _: () = assert!(ROW_GAP > 0.0);

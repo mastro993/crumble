@@ -1,10 +1,10 @@
 //! The menu a right-click opens on an Account's row: Rename, Color and Move Up and Down.
 
-use crate::account_color::{channels, pack, tint};
+use crate::account_color::{pack, tint};
 use crate::crumble::Crumble;
 use crate::icons;
 use crumble_store::AccountColor;
-use crumble_theme::{Surfaces, kit};
+use crumble_theme::Surfaces;
 use rune::{Color, El, el};
 use rune_kit::{ColorPicker, Hsv, Kit, MenuEntry, MenuItem, context_menu};
 
@@ -142,7 +142,3 @@ fn picker(s: &Crumble, k: &Kit, id: &str) -> El {
 fn dot(color: Color) -> El {
     el().size(10.0, 10.0).radius(5.0).fill(color)
 }
-
-const _: fn(u32) -> [u8; 3] = channels;
-const _: fn(bool) -> &'static crumble_theme::Surfaces = crumble_theme::surfaces;
-const _: fn(bool) -> &'static Kit = kit;

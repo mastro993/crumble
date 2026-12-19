@@ -192,6 +192,15 @@ mod tests {
     }
 
     #[test]
+    fn the_second_level_column_sits_a_step_from_the_page_toward_the_shell() {
+        let (light, dark) = (surfaces(false), surfaces(true));
+        assert!(light.shell.luminance() < light.column.luminance());
+        assert!(light.column.luminance() < light.page.luminance());
+        assert!(dark.page.luminance() < dark.column.luminance());
+        assert!(dark.column.luminance() < dark.card.luminance());
+    }
+
+    #[test]
     fn surfaces_keep_their_order() {
         let light = surfaces(false);
         let lightening = [

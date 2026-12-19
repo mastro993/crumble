@@ -93,9 +93,6 @@ mod tests {
 
     #[test]
     fn the_pointer_can_cross_from_the_button_to_the_popover() {
-        let mut popover = PopoverState::default();
-        popover.hover_button(true, false);
-        popover.hover_button(false, false);
         // The leave delay lets the pointer reach the popover first.
         let mut popover = PopoverState::default();
         popover.hover_button(true, false);
