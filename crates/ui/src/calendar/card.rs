@@ -5,6 +5,7 @@
 use super::chip;
 use crate::crumble::Crumble;
 use crate::event_details;
+use crate::route::Route;
 use chrono::{DateTime, Local};
 use crumble_calendar::CalendarView;
 use crumble_theme::Surfaces;
@@ -33,12 +34,14 @@ impl Crumble {
     /// Moves the card's timers to `clock`. True when the card opened or closed.
     pub(crate) fn poll_card(&mut self, clock: f64, tx: &mut Tx) -> bool {
         let mut changed = self.calendar.card.tick(clock);
-        // Events read again can leave the card's Event behind.
-        if self.open_card_event().is_none() && self.calendar.card.open().is_some() {
+        // Events read again can leave the card's Event behind, and a page other than the
+        // Calendar's has no chip for the pointer to leave.
+        let gone = self.shell.route != Route::Calendar || self.open_card_event().is_none();
+        if gone && self.calendar.card.open().is_some() {
             self.close_card();
             changed = true;
         }
-        self.arm_card(None, tx);
+        self.arm_wake(tx);
         changed
     }
 
@@ -66,12 +69,17 @@ impl Crumble {
 
     /// Wakes `poll` for the next timer. A handler that changed nothing drawn skips the rebuild.
     fn arm_card(&self, was_open: Option<String>, tx: &mut Tx) {
+        self.arm_wake(tx);
+        if was_open.as_deref() == self.calendar.card.open() {
+            tx.live_only();
+        }
+    }
+
+    /// Wakes `poll` when the next timer is due, or cancels the wake when none is.
+    fn arm_wake(&self, tx: &mut Tx) {
         match self.calendar.card.next_due() {
             Some(due) => tx.wake_at_key(CARD_WAKE, due),
             None => tx.cancel_wake(CARD_WAKE),
-        }
-        if was_open.as_deref() == self.calendar.card.open() {
-            tx.live_only();
         }
     }
 
@@ -92,10 +100,10 @@ pub(crate) fn overlay(s: &Crumble, cx: &Cx<Crumble>, ui: &Surfaces, k: &Kit, lay
         return;
     };
     let now: DateTime<Local> = cx.wall_time().into();
-    HoverCard::new("hover")
+    HoverCard::new("event")
         .anchor_key(key)
         .placement(Placement::RightStart)
-        .width(event_details::CARD_WIDTH + 2.0 * CARD_PADDING)
+        .width(event_details::CARD_WIDTH + 2.0 * (CARD_PADDING + KIT_PADDING))
         .on_hover_tx(|s: &mut Crumble, over, tx: &mut Tx| s.card_content(over, tx))
         .child(
             col()
@@ -106,5 +114,7 @@ pub(crate) fn overlay(s: &Crumble, cx: &Cx<Crumble>, ui: &Surfaces, k: &Kit, lay
         .build_overlay(k, layer);
 }
 
-/// Space around the card's content, on top of the 4 pt rune-kit's hover card keeps.
+/// Space rune-kit's hover card keeps around its body, inside the width it is given.
+const KIT_PADDING: f32 = 4.0;
+/// Space around the card's content, on top of the kit's: 16 pt in all.
 const CARD_PADDING: f32 = 12.0;

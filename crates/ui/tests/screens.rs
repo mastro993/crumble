@@ -118,9 +118,19 @@ fn the_calendar_week_scene_places_events_and_opens_at_eight() {
     assert!(labels.iter().any(|(key, _)| key == "calendar-title"));
 }
 
+/// The edges `[left, top, right, bottom]` of the element keyed `key`, in window points.
+fn bounds(runtime: &Runtime<Crumble>, key: &str) -> Option<[f64; 4]> {
+    let element = runtime
+        .elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some(key))?;
+    let [x, y, w, h] = element.rect.map(f64::from);
+    Some([x, y, x + w, y + h])
+}
+
 /// A press and release at the middle of the element keyed `key`, then two frames.
 fn click(runtime: &mut Runtime<Crumble>, key: &str) {
-    let Some([x0, y0, x1, y1]) = calendar::bounds(runtime, key) else {
+    let Some([x0, y0, x1, y1]) = bounds(runtime, key) else {
         panic!("nothing keyed {key} to click");
     };
     let (x, y) = (((x0 + x1) / 2.0) as f32, ((y0 + y1) / 2.0) as f32);

@@ -1,19 +1,9 @@
 //! The Calendar page's Month and Year views, the Week | Month | Year switch and the Event
 //! details card: what each scene shows, and what clicks, keys and a resting pointer do.
 
-use super::{click, has, label_of, labels, now, render, title};
+use super::{bounds, click, has, label_of, labels, render, title};
 use crumble_ui::Crumble;
 use rune::{Key, KeyEvent, Mods, Runtime};
-
-/// The edges `[left, top, right, bottom]` of the element keyed `key`, in window points.
-pub(super) fn bounds(runtime: &Runtime<Crumble>, key: &str) -> Option<[f64; 4]> {
-    let element = runtime
-        .elements()
-        .into_iter()
-        .find(|e| e.key.as_deref() == Some(key))?;
-    let [x, y, w, h] = element.rect.map(f64::from);
-    Some([x, y, x + w, y + h])
-}
 
 /// Moves the pointer onto the middle of `key`, then draws.
 fn point_at(runtime: &mut Runtime<Crumble>, key: &str) {
@@ -51,7 +41,7 @@ fn key_press(runtime: &mut Runtime<Crumble>, key: Key) {
     runtime.frame(1.0 / 60.0);
 }
 
-const CARD: &str = "hover-card";
+const CARD: &str = "event-card";
 const REVIEW: &str = "month/2026-01-14/review";
 
 #[test]
@@ -311,10 +301,45 @@ fn changing_the_period_closes_the_card() {
 }
 
 #[test]
-fn the_pinned_clock_is_the_fixtures() {
-    // The tests above name 2026-01-14 11:07: the fixture's Wednesday.
-    assert_eq!(
-        now().format("%Y-%m-%d %H:%M").to_string(),
-        "2026-01-14 11:07"
+fn the_card_is_352_wide_with_16_pt_around_its_content() {
+    let runtime = render("event-card");
+    let (Some(card), Some(content)) = (
+        bounds(&runtime, CARD),
+        bounds(&runtime, "event-card-content"),
+    ) else {
+        panic!("no card in the event-card scene");
+    };
+    assert!((card[2] - card[0] - 352.0).abs() < 0.5, "width: {card:?}");
+    assert!(
+        (content[0] - card[0] - 16.0).abs() < 0.5,
+        "left padding: {card:?} {content:?}"
     );
+    assert!(
+        (card[2] - content[2] - 16.0).abs() < 0.5,
+        "right padding: {card:?} {content:?}"
+    );
+}
+
+#[test]
+fn leaving_the_calendar_page_closes_the_card() {
+    let mut runtime = render("event-card");
+    assert!(has(&runtime, CARD));
+    click(&mut runtime, "nav-home");
+    pass(&mut runtime, 0.1);
+    click(&mut runtime, "nav-calendar");
+    pass(&mut runtime, 0.1);
+    assert!(
+        !has(&runtime, CARD),
+        "the card does not come back with the page"
+    );
+}
+
+#[test]
+fn clicking_an_event_whose_card_is_open_opens_the_agenda() {
+    let mut runtime = render("calendar-month");
+    point_at(&mut runtime, REVIEW);
+    pass(&mut runtime, 0.6);
+    assert!(has(&runtime, CARD), "the card is open");
+    click(&mut runtime, REVIEW);
+    assert!(has(&runtime, "page-agenda"), "the Agenda page opens");
 }

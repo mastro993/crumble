@@ -21,10 +21,7 @@ const HEADER_GAP: f32 = 2.0;
 /// `AppSpec::view`: the header across the top, then the rail and the panel under it.
 pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
     let ui = surfaces(cx.system_dark());
-    let mut layer = Vec::new();
-    if s.shell.route == Route::Calendar {
-        calendar::card_overlay(s, cx, ui, kit(ui.dark), &mut layer);
-    }
+    let layer = overlays(s, cx, ui);
     let body = col()
         .key("shell")
         .w_full()
@@ -40,6 +37,15 @@ pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
                 .child(panel(s, cx, ui)),
         );
     root(body, layer)
+}
+
+/// What floats over the window: the open Event card, or whatever other page adds here.
+fn overlays(s: &Crumble, cx: &Cx<Crumble>, ui: &Surfaces) -> Vec<El> {
+    let mut layer = Vec::new();
+    if s.shell.route == Route::Calendar {
+        calendar::card_overlay(s, cx, ui, kit(ui.dark), &mut layer);
+    }
+    layer
 }
 
 /// The 42 pt header. Empty space in it moves the window and zooms it on a double click; its
@@ -134,6 +140,9 @@ fn panel(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
     let mut panel = el()
         .key("panel")
         .grow(1.0)
+        // A page's content never makes the panel wider than the window: a long Event title
+        // truncates instead.
+        .min_w(0.0)
         .h_full()
         .shrink_by(0.0)
         .mr(PANEL_INSET)
