@@ -46,11 +46,9 @@ pub(crate) enum OpenDialog {
 pub(crate) struct Shell {
     pub(crate) route: Route,
     history: History,
-    /// Width and openness of the sidebar column, shared by the Agenda list and Settings.
+    /// Width and openness of the sidebar column, shared by the Agenda list and Settings. Only
+    /// the Agenda page's toggle opens and closes it.
     pub(crate) sidebar: PaneState,
-    /// What the Settings handle drags: a copy of `sidebar` that is always open, so dragging it
-    /// can never reopen a collapsed Agenda list. Its width goes back to `sidebar` as it changes.
-    pub(crate) settings_handle: PaneState,
     /// Whether the sidebar's grip is held, for its highlight.
     pub(crate) sidebar_held: bool,
     pub(crate) menu: Option<OpenMenu>,
@@ -64,7 +62,6 @@ impl Default for Shell {
             route: Route::default(),
             history: History::default(),
             sidebar: sidebar::pane(),
-            settings_handle: sidebar::pane(),
             sidebar_held: false,
             menu: None,
             dialog: None,
@@ -77,6 +74,12 @@ impl Shell {
     /// Whether the page on screen has a sidebar that the toggle and `Cmd-B` open and close.
     pub(crate) fn has_sidebar(&self) -> bool {
         self.route == Route::Agenda
+    }
+
+    /// Whether the page on screen shows the sidebar column open: Settings always does, whatever
+    /// the Agenda list's toggle left; the Agenda page while it is open.
+    pub(crate) fn sidebar_shown(&self) -> bool {
+        self.route == Route::Settings || self.sidebar.is_open()
     }
 
     /// Shows or hides the sidebar; does nothing on a page without a toggle.

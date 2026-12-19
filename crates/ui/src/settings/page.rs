@@ -3,10 +3,11 @@
 use super::form::{CONTENT_MAX_WIDTH, GROUP_GAP, PAGE_PADDING, TITLE_GAP};
 use super::{SettingsSection, calendars, general, models, recording};
 use crate::crumble::Crumble;
+use crate::shell::sidebar;
 use crumble_theme::Surfaces;
-use rune::{Cx, El, ScrollSpec, TextStyle, col, row, text};
+use rune::{Cx, El, ScrollSpec, TextStyle, col, el, row, text};
 use rune_kit::Kit;
-use rune_kit::shell::{SidebarRow, SplitView};
+use rune_kit::shell::SidebarRow;
 
 /// A sidebar row's height.
 const ROW_HEIGHT: f32 = 30.0;
@@ -19,38 +20,30 @@ const ROW_TITLE: TextStyle = TextStyle::new(15.0, 400.0).lh(20.0);
 /// A sidebar group's label.
 const GROUP_LABEL: TextStyle = TextStyle::new(15.0, 400.0).lh(20.0);
 
-/// The page: always-open sidebar on the width the Agenda list shares, content beside it. Menus
-/// and selects push their popups on `layer`.
-pub(crate) fn view(s: &Crumble, _cx: &mut Cx<Crumble>, ui: &Surfaces, layer: &mut Vec<El>) -> El {
+/// The page: the sections in the sidebar column the Agenda list shares, open whatever its
+/// toggle left (see [`crate::shell::Shell::sidebar_shown`]), and the picked section beside it.
+/// Menus and selects push their popups on `layer`.
+pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces, layer: &mut Vec<El>) -> El {
     let k = crumble_theme::kit(ui.dark);
-    // Settings keeps its sidebar open whatever the shared collapsed state says: it shows the
-    // shared width in a pane of its own, and the handle's changes of width go back to
-    // `shell.sidebar` without touching whether that is open.
-    let mut pane = s.shell.settings_handle;
-    pane.set_width(s.shell.sidebar.width());
-    SplitView::new(content(s, k, ui, layer))
+    row()
         .key("page-settings")
-        .pane_keys("settings-sidebar", "settings-main", "settings-inspector")
-        .grip_keys("settings-grip", "")
-        .titlebar(false)
-        .flat_main(true)
-        .no_background()
-        .hide_sidebar_toggle()
-        .grip_tab_stop(true)
-        .sidebar(
-            &pane,
-            |s: &mut Crumble| &mut s.shell.sidebar,
-            sidebar(s, k, ui),
+        .w_full()
+        .h_full()
+        .child(sidebar::view(s, cx, ui, sections(s, k, ui)))
+        .child(
+            el().key("settings-main")
+                .grow(1.0)
+                .min_w(0.0)
+                .h_full()
+                .child(content(s, k, ui, layer)),
         )
-        .build(k)
 }
 
 /// The title, then each group's label over its sections.
-fn sidebar(s: &Crumble, k: &Kit, ui: &Surfaces) -> El {
+fn sections(s: &Crumble, k: &Kit, ui: &Surfaces) -> El {
     let mut list = col()
         .key("settings-sidebar-list")
         .w_full()
-        .fill(ui.column())
         .h_full()
         .px(12.0)
         .pt(20.0)

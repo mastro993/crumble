@@ -1,6 +1,6 @@
 //! The Settings page: its sidebar, its sections and what their controls do.
 
-use super::{has, label_of, labels, render};
+use super::{click, has, label_of, labels, render};
 
 #[test]
 fn settings_lists_its_sections_and_opens_on_general() {
@@ -38,15 +38,48 @@ fn picking_a_section_shows_it_beside_the_sidebar() {
 #[test]
 fn the_sidebar_stays_open_when_the_shared_one_is_collapsed() {
     let runtime = render("settings-collapsed-sidebar");
-    assert!(has(&runtime, "settings-grip"), "its grip still resizes it");
+    assert!(has(&runtime, "sidebar-grip"), "its grip still resizes it");
     let width = runtime
         .accessibility_tree()
         .nodes
         .iter()
-        .find(|(_, node)| node.author_id() == Some("settings-sidebar"))
+        .find(|(_, node)| node.author_id() == Some("sidebar"))
         .and_then(|(_, node)| node.bounds())
         .map(|bounds| bounds.x1 - bounds.x0);
     assert_eq!(width, Some(320.0), "open at the shared width");
+}
+
+/// The width the sidebar grip says it holds.
+fn grip_value(runtime: &rune::Runtime<crumble_ui::Crumble>) -> Option<f64> {
+    (runtime.accessibility_tree().nodes.iter())
+        .find(|(_, node)| node.author_id() == Some("sidebar-grip"))
+        .and_then(|(_, node)| node.numeric_value())
+}
+
+#[test]
+fn dragging_the_settings_grip_resizes_the_agenda_list_without_opening_it() {
+    let mut runtime = render("settings-collapsed-sidebar");
+    let Some((x, y)) = runtime.find("sidebar-grip") else {
+        panic!("no grip");
+    };
+    runtime.pointer_down(x, y);
+    runtime.pointer_move(x + 60.0, y);
+    runtime.frame(0.2);
+    runtime.pointer_up(x + 60.0, y);
+    runtime.frame(1.0 / 60.0);
+    assert_eq!(grip_value(&runtime), Some(380.0));
+
+    click(&mut runtime, "nav-agenda");
+    assert!(
+        !has(&runtime, "sidebar-grip"),
+        "the Agenda list stays collapsed"
+    );
+    click(&mut runtime, "sidebar-toggle");
+    assert_eq!(
+        grip_value(&runtime),
+        Some(380.0),
+        "it opens at the width Settings left"
+    );
 }
 
 /// Whether the switch or checkbox keyed `key` shows on.
