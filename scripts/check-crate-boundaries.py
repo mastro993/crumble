@@ -20,7 +20,6 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[1]
 
 # GPUI is gone (ADR 0012); no crate takes any of it again.
-GPUI = frozenset({"gpui", "gpui-pre", "gpui-kit", "gpui-mcp"})
 DIESEL = frozenset({"diesel", "diesel_migrations"})
 
 # Who may take each group; every other package, including a new one, may not. `rune-core`, the
@@ -46,6 +45,11 @@ UNSAFE_CRATES = frozenset(
 )
 
 
+def is_gpui(dep: str) -> bool:
+    """`gpui` and every crate named after it (`gpui-kit`, `gpui_platform`, ...)."""
+    return dep == "gpui" or dep.startswith(("gpui-", "gpui_"))
+
+
 def is_objc(dep: str) -> bool:
     return dep == "block2" or dep.startswith("objc2")
 
@@ -61,7 +65,7 @@ def forbidden(package: str, dep: str) -> bool:
     # objc2 through `crumble-store` and `crumble-eventkit` by design. Use `cargo metadata` if a
     # transitive Diesel or objc2 rule is ever wanted.
     return (
-        dep in GPUI
+        is_gpui(dep)
         or ((is_rune(dep) or dep in RUNE_USERS) and package not in RUNE_USERS)
         or ((dep == "rune-core" or dep in RUNE_CORE_USERS) and package not in RUNE_CORE_USERS)
         or (dep in DIESEL and package not in DIESEL_USERS)
@@ -73,7 +77,7 @@ def forbidden(package: str, dep: str) -> bool:
 # Source tokens that would smuggle a forbidden crate past Cargo.toml. `rune::` must not match the
 # tail of another path such as `prune::`, so each is searched as a path start.
 def forbidden_tokens(package: str) -> tuple[str, ...]:
-    tokens = ["gpui::", "gpui_kit::", "gpui_mcp::"]
+    tokens: list[str] = []
     if package not in RUNE_USERS:
         tokens += ["rune::", "rune_kit::"]
     if package not in RUNE_CORE_USERS:
@@ -85,12 +89,44 @@ def forbidden_tokens(package: str) -> tuple[str, ...]:
     return tuple(tokens)
 
 
+# A path through any GPUI crate, in source.
+GPUI_PATH = re.compile(r"(?<![A-Za-z0-9_])gpui(_[a-z0-9_]+)?::")
+
+
 def mentions(text: str, token: str) -> bool:
     return re.search(rf"(?<![A-Za-z0-9_]){re.escape(token)}", text) is not None
 
 
 def member_manifests() -> list[Path]:
     return sorted(ROOT.glob("crates/*/Cargo.toml")) + sorted(ROOT.glob("apps/*/Cargo.toml"))
+
+
+def check_members(root: dict) -> list[str]:
+    """Every workspace member sits under `crates/` or `apps/`, where the checks look."""
+    checked = set(member_manifests())
+    errors: list[str] = []
+    for pattern in root.get("workspace", {}).get("members", []):
+        for manifest in ROOT.glob(f"{pattern}/Cargo.toml"):
+            if manifest not in checked:
+                errors.append(
+                    f"Cargo.toml: workspace member {pattern} is outside crates/ and apps/, "
+                    "so nothing checks it"
+                )
+    return errors
+
+
+def check_root(root: dict, workspace_deps: dict) -> list[str]:
+    """GPUI stays out of the root manifest, and no `[patch]` swaps a crate under the checks."""
+    errors: list[str] = []
+    for key, spec in workspace_deps.items():
+        if is_gpui(package_name(key, spec, workspace_deps)):
+            errors.append(f"Cargo.toml: workspace dependency {key} is GPUI (ADR 0012)")
+    for source, patched in root.get("patch", {}).items():
+        for key, spec in patched.items():
+            dep = package_name(key, spec, {})
+            if is_gpui(dep) or is_rune(dep) or dep == "rune-core":
+                errors.append(f"Cargo.toml: [patch.{source}] replaces {dep}")
+    return errors
 
 
 def walk_dep_tables(data: dict) -> list[tuple[str, dict]]:
@@ -166,6 +202,8 @@ def check_forbidden_src(path: Path, data: dict) -> list[str]:
     errors: list[str] = []
     for src in (ROOT / path.parent).rglob("*.rs"):
         text = src.read_text()
+        if GPUI_PATH.search(text):
+            errors.append(f"{src.relative_to(ROOT)}: {name} must not mention GPUI")
         for token in forbidden_tokens(name):
             if mentions(text, token):
                 errors.append(f"{src.relative_to(ROOT)}: {name} must not mention {token!r}")
@@ -198,6 +236,8 @@ def main() -> int:
     root = tomllib.loads((ROOT / "Cargo.toml").read_text())
     workspace_deps = root.get("workspace", {}).get("dependencies", {})
     errors.extend(check_rune_source(workspace_deps))
+    errors.extend(check_root(root, workspace_deps))
+    errors.extend(check_members(root))
     for path in manifests:
         data = tomllib.loads(path.read_text())
         errors.extend(check_workspace_versions(path.relative_to(ROOT), data))
