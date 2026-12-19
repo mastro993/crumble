@@ -33,8 +33,15 @@ fn picking_a_section_shows_it_beside_the_sidebar() {
 #[test]
 fn the_sidebar_stays_open_when_the_shared_one_is_collapsed() {
     let runtime = render("settings-collapsed-sidebar");
-    assert!(has(&runtime, "settings-nav-general"));
     assert!(has(&runtime, "settings-grip"), "its grip still resizes it");
+    let width = runtime
+        .accessibility_tree()
+        .nodes
+        .iter()
+        .find(|(_, node)| node.author_id() == Some("settings-sidebar"))
+        .and_then(|(_, node)| node.bounds())
+        .map(|bounds| bounds.x1 - bounds.x0);
+    assert_eq!(width, Some(320.0), "open at the shared width");
 }
 
 /// Whether the switch or checkbox keyed `key` shows on.

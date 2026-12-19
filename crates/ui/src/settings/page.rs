@@ -3,6 +3,7 @@
 use super::form::{CONTENT_MAX_WIDTH, GROUP_GAP, PAGE_PADDING, TITLE_GAP};
 use super::{SettingsSection, calendars, general, recording};
 use crate::crumble::Crumble;
+use crate::shell::sidebar_pane;
 use crumble_theme::Surfaces;
 use rune::{Cx, El, ScrollSpec, TextStyle, col, row, text};
 use rune_kit::Kit;
@@ -23,10 +24,10 @@ const GROUP_LABEL: TextStyle = TextStyle::new(15.0, 400.0).lh(20.0);
 /// and selects push their popups on `layer`.
 pub(crate) fn view(s: &Crumble, _cx: &mut Cx<Crumble>, ui: &Surfaces, layer: &mut Vec<El>) -> El {
     let k = crumble_theme::kit(ui.dark);
-    // Settings keeps its sidebar open whatever the shared collapsed state says. The grip still
-    // writes the width back through `shell.sidebar`.
-    let mut pane = s.shell.sidebar;
-    pane.set_open(true);
+    // Settings keeps its sidebar open whatever the shared collapsed state says: it shows the
+    // shared width in a pane of its own, and the handle's changes of width go back to
+    // `shell.sidebar` without touching whether that is open.
+    let pane = sidebar_pane(s.shell.sidebar.width());
     SplitView::new(content(s, k, ui, layer))
         .key("page-settings")
         .pane_keys("settings-sidebar", "settings-main", "settings-inspector")

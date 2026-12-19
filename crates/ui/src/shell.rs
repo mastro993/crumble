@@ -15,6 +15,9 @@ pub(crate) struct Shell {
     /// The width and collapsed state of the sidebar the Agenda list and Settings share. Settings
     /// reads its width and never its collapsed state. Not saved across restarts.
     pub(crate) sidebar: PaneState,
+    /// What the Settings handle drags: a copy of `sidebar` that is always open, so dragging it
+    /// can never reopen a collapsed Agenda list. Its width goes back to `sidebar` as it changes.
+    pub(crate) settings_handle: PaneState,
 }
 
 impl Default for Shell {
@@ -22,11 +25,17 @@ impl Default for Shell {
         Self {
             route: Route::default(),
             history: History::default(),
-            sidebar: PaneState::new(320.0)
-                .range(240.0, 480.0)
-                .auto_collapse(false),
+            sidebar: sidebar_pane(320.0),
+            settings_handle: sidebar_pane(320.0),
         }
     }
+}
+
+/// A sidebar pane: 240 to 480 pt, never collapsed by dragging.
+pub(crate) fn sidebar_pane(width: f32) -> PaneState {
+    PaneState::new(width)
+        .range(240.0, 480.0)
+        .auto_collapse(false)
 }
 
 impl Shell {

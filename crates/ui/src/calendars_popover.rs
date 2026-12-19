@@ -76,6 +76,7 @@ impl CalendarsPopover {
 impl Crumble {
     /// A click, or Enter or Space, on the rail's Calendars button.
     pub(crate) fn popover_click_button(&mut self) {
+        self.commit_rename();
         self.popover.state.click_button();
         self.popover.release();
     }
@@ -92,11 +93,36 @@ impl Crumble {
         self.popover.state.hover_surface(over, held);
     }
 
-    /// Escape, or a press outside. A row menu or Rename field takes its own.
+    /// Escape, or a press outside. A press away from a Rename field saves it, as leaving any
+    /// field does; a row menu or a drag takes its own presses.
     pub(crate) fn popover_close(&mut self) {
+        self.commit_rename();
         if !self.popover.held() {
-            self.popover.state.escape();
+            self.popover.state.press_outside();
         }
+    }
+
+    /// Drops what the popover holds open for an Account that EventKit no longer lists.
+    pub(crate) fn prune_popover(&mut self) {
+        let listed = |id: &str| self.calendars.accounts().iter().any(|a| a.id == id);
+        if self
+            .popover
+            .renaming
+            .as_deref()
+            .is_some_and(|id| !listed(id))
+        {
+            self.popover.renaming = None;
+        }
+        if self
+            .popover
+            .menu_for
+            .as_ref()
+            .is_some_and(|(id, _)| !listed(id))
+        {
+            self.popover.menu_for = None;
+            self.popover.menu.close();
+        }
+        self.popover.release();
     }
 
     /// Shows or hides the Account's Events, which the Calendar page reads again.
@@ -129,6 +155,7 @@ impl Crumble {
         self.popover.custom_hex = TextEdit::new(hsv.hex());
         self.popover.menu_for = Some((id.to_owned(), at));
         self.popover.menu.open();
+        self.popover.state.pin();
     }
 
     /// Closes the row menu.

@@ -71,7 +71,7 @@ fn group(s: &Crumble, k: &Kit, ui: &Surfaces, account: &Account) -> El {
         Switch::new(enabled)
             .label("Enabled")
             .hide_label()
-            .on_toggle(move |s: &mut Crumble| s.store.toggle_account_disabled(&target))
+            .on_toggle(move |s: &mut Crumble| s.toggle_account_enabled(&target))
             .build(k)
             .key(format!("settings-account-{id}/enabled"))
     };
@@ -114,7 +114,7 @@ fn group(s: &Crumble, k: &Kit, ui: &Surfaces, account: &Account) -> El {
                 Switch::new(on)
                     .label(&calendar.name)
                     .hide_label()
-                    .on_toggle(move |s: &mut Crumble| s.store.toggle_calendar_disabled(&target))
+                    .on_toggle(move |s: &mut Crumble| s.toggle_calendar_enabled(&target))
                     .build(k)
                     .key(format!("settings-calendar-{cid}"))
             };

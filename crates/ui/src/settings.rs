@@ -81,6 +81,18 @@ impl Crumble {
         });
     }
 
+    /// Enables or Disables an Account, which changes which Events the Calendar page reads.
+    pub(crate) fn toggle_account_enabled(&mut self, id: &str) {
+        self.store.toggle_account_disabled(id);
+        self.refresh_events(false);
+    }
+
+    /// Enables or Disables a Calendar.
+    pub(crate) fn toggle_calendar_enabled(&mut self, id: &str) {
+        self.store.toggle_calendar_disabled(id);
+        self.refresh_events(false);
+    }
+
     /// Shows `section` beside the sidebar. Not recorded for Back.
     pub(crate) fn pick_settings_section(&mut self, section: SettingsSection) {
         self.settings.section = section;

@@ -90,6 +90,7 @@ impl Crumble {
         let polled = self.calendars.poll();
         if polled.changed {
             self.sync_alias_fields();
+            self.prune_popover();
         }
         let cleared = reread(polled).is_some_and(|force| self.refresh_events(force));
         let landed = self.calendar.events.poll();

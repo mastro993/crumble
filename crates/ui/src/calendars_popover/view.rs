@@ -35,6 +35,7 @@ pub(crate) fn rail_button(s: &Crumble, ui: &Surfaces, base: El) -> Option<El> {
         base.key("nav-calendars")
             .label("Calendars")
             .help("Calendars")
+            .help_side(rune::Side::Right)
             .child(
                 icon(
                     if open { solid } else { plain },

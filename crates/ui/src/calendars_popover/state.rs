@@ -41,23 +41,25 @@ impl PopoverState {
         self.settle(held);
     }
 
-    /// A click, or Enter or Space, on the button: opens the popover pinned, or closes it.
+    /// A click, or Enter or Space, on the button: opens the popover pinned, pins one the pointer
+    /// opened, or closes a pinned one.
     pub(crate) fn click_button(&mut self) {
+        if self.open && !self.pinned {
+            self.pinned = true;
+            return;
+        }
         self.open = !self.open;
         self.pinned = self.open;
         self.dismissed = !self.open;
     }
 
-    /// Escape, while the popover is open: closes it until the pointer leaves.
-    pub(crate) fn escape(&mut self) {
-        if self.open {
-            self.dismissed = true;
-            self.open = false;
-            self.pinned = false;
-        }
+    /// Keeps an open popover open after the pointer leaves, as a row menu does: the menu's
+    /// backdrop hides the pointer from the popover, so what it was over is not known afterwards.
+    pub(crate) fn pin(&mut self) {
+        self.pinned = self.open;
     }
 
-    /// A press outside the popover and the button, with no row menu open.
+    /// Escape, or a press outside the popover and the button.
     pub(crate) fn press_outside(&mut self) {
         self.open = false;
         self.pinned = false;
@@ -120,6 +122,7 @@ mod tests {
         let mut popover = PopoverState::default();
         popover.hover_button(true, false);
         popover.click_button();
+        popover.click_button();
         assert!(!popover.is_open());
         popover.hover_button(true, false);
         assert!(!popover.is_open(), "dismissed until the pointer leaves");
@@ -129,12 +132,32 @@ mod tests {
     }
 
     #[test]
-    fn escape_closes_it_even_when_pinned() {
+    fn a_click_on_a_popover_the_pointer_opened_pins_it_instead_of_closing_it() {
+        let mut popover = PopoverState::default();
+        popover.hover_button(true, false);
+        popover.click_button();
+        assert!(popover.is_open());
+        popover.hover_button(false, false);
+        assert!(popover.is_open(), "pinned by the click");
+    }
+
+    #[test]
+    fn closing_from_elsewhere_lets_the_next_hover_open_it_again() {
         let mut popover = PopoverState::pinned();
-        popover.escape();
+        popover.press_outside();
         assert!(!popover.is_open());
         popover.hover_button(true, false);
-        assert!(!popover.is_open());
+        assert!(popover.is_open());
+    }
+
+    #[test]
+    fn a_pin_keeps_a_popover_the_pointer_opened_open_once_the_pointer_is_unknown() {
+        let mut popover = PopoverState::default();
+        popover.hover_button(true, false);
+        popover.hover_button(false, true);
+        popover.pin();
+        popover.settle(false);
+        assert!(popover.is_open());
     }
 
     #[test]

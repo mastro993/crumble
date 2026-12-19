@@ -224,3 +224,102 @@ fn the_menu_key_opens_the_menu_of_the_focused_row() {
     }
     panic!("no row opened its menu from the keyboard");
 }
+
+fn press(runtime: &mut Runtime<Crumble>, key: rune::Key) {
+    runtime.key(rune::KeyEvent {
+        key,
+        mods: rune::Mods::default(),
+    });
+    rest(runtime, 1.0 / 60.0);
+}
+
+fn disabled(runtime: &Runtime<Crumble>, key: &str) -> bool {
+    runtime
+        .accessibility_tree()
+        .nodes
+        .iter()
+        .find(|(_, node)| node.author_id() == Some(key))
+        .is_some_and(|(_, node)| node.is_disabled())
+}
+
+#[test]
+fn move_up_is_off_on_the_first_row_and_move_down_on_the_last() {
+    let mut first = render("calendars-popover-menu");
+    assert!(disabled(&first, "account-menu-up"));
+    assert!(!disabled(&first, "account-menu-down"));
+    first.click("account-menu-down");
+    assert!(
+        y_of(&first, "account/home") < y_of(&first, "account/work"),
+        "Move Down swapped the rows"
+    );
+}
+
+#[test]
+fn escape_cancels_a_rename() {
+    let mut runtime = render("calendars-popover-menu");
+    runtime.click("account-menu-rename");
+    runtime.paste("Office");
+    press(&mut runtime, rune::Key::Escape);
+    assert_eq!(
+        label_of(&labels(&runtime), "account/work").as_deref(),
+        Some("Day job")
+    );
+}
+
+#[test]
+fn a_blank_rename_drops_the_alias() {
+    let mut runtime = render("calendars-popover-menu");
+    runtime.click("account-menu-rename");
+    press(&mut runtime, rune::Key::Backspace);
+    press(&mut runtime, rune::Key::Enter);
+    assert_eq!(
+        label_of(&labels(&runtime), "account/work").as_deref(),
+        Some("Work")
+    );
+}
+
+#[test]
+fn clicking_away_from_a_rename_saves_it_and_closes_the_popover() {
+    let mut runtime = render("calendars-popover-menu");
+    runtime.click("account-menu-rename");
+    runtime.paste("Office");
+    runtime.pointer_move(900.0, 500.0);
+    runtime.pointer_down(900.0, 500.0);
+    runtime.pointer_up(900.0, 500.0);
+    rest(&mut runtime, 1.0 / 60.0);
+    assert!(!has(&runtime, "calendars-popover-body"));
+    runtime.click("nav-calendars");
+    assert_eq!(
+        label_of(&labels(&runtime), "account/work").as_deref(),
+        Some("Office")
+    );
+}
+
+#[test]
+fn after_a_click_away_resting_on_the_button_opens_it_again() {
+    let mut runtime = render("calendars-popover");
+    runtime.pointer_move(900.0, 500.0);
+    runtime.pointer_down(900.0, 500.0);
+    runtime.pointer_up(900.0, 500.0);
+    rest(&mut runtime, 1.0 / 60.0);
+    assert!(!has(&runtime, "calendars-popover-body"));
+    let (x, y) = at(&runtime, "nav-calendars");
+    runtime.pointer_move(x, y);
+    rest(&mut runtime, 0.2);
+    assert!(has(&runtime, "calendars-popover-body"));
+}
+
+#[test]
+fn a_popover_the_pointer_opened_survives_the_actions_of_its_row_menu() {
+    let mut runtime = render("shell");
+    let (x, y) = at(&runtime, "nav-calendars");
+    runtime.pointer_move(x, y);
+    rest(&mut runtime, 0.2);
+    let (rx, ry) = at(&runtime, "account/work");
+    runtime.secondary_down(rx, ry);
+    runtime.secondary_up(rx, ry);
+    rest(&mut runtime, 0.2);
+    runtime.click("account-menu-down");
+    rest(&mut runtime, 0.4);
+    assert!(has(&runtime, "calendars-popover-body"));
+}
