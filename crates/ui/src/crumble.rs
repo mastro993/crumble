@@ -16,7 +16,8 @@ use crumble_eventkit::Access;
 use crumble_notes::Notes;
 use crumble_store::Store;
 use crumble_sync::{CalendarSync, Polled};
-use rune::{AppHandle, Tx};
+use crumble_theme::Surfaces;
+use rune::{AppHandle, Color, Tx};
 use std::sync::Arc;
 
 /// Everything the window shows and changes. Views only read it; handlers and `poll` change it.
@@ -132,6 +133,18 @@ impl Crumble {
     /// Opens the page after this one in the history, if any.
     pub fn go_forward(&mut self) {
         self.shell.go_forward();
+    }
+
+    /// The color of the Account that owns `calendar_id`, in the appearance `ui` is for; `None`
+    /// when the Calendar is gone.
+    pub(crate) fn calendar_color(&self, calendar_id: &str, ui: &Surfaces) -> Option<Color> {
+        let calendar = self
+            .calendars
+            .calendars()
+            .iter()
+            .find(|c| c.id == calendar_id)?;
+        let (dark, light) = self.store.account_color(&calendar.account_id).tones();
+        Some(Color::srgb(if ui.dark { dark } else { light }))
     }
 
     /// Reads the Events of the dates on screen in the shown Calendars, unless they are already

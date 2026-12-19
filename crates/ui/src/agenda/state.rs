@@ -10,8 +10,7 @@ use crumble_calendar::{events, local_midnight};
 use crumble_eventkit::{Access, Event};
 use crumble_notes::{Note, NoteId, Notes};
 use crumble_sync::AgendaEvents;
-use crumble_theme::Surfaces;
-use rune::{Color, Selector, Tracked, Tx};
+use rune::{Selector, Tracked, Tx};
 use std::collections::HashSet;
 use std::rc::Rc;
 use std::time::SystemTime;
@@ -290,18 +289,6 @@ impl Crumble {
         self.agenda.details = None;
         self.agenda.reveal = true;
         self.shell.navigate(Route::Agenda);
-    }
-
-    /// The color of the Account that owns `calendar_id`, in the appearance `ui` is for; `None`
-    /// when the Calendar is gone.
-    pub(crate) fn calendar_color(&self, calendar_id: &str, ui: &Surfaces) -> Option<Color> {
-        let calendar = self
-            .calendars
-            .calendars()
-            .iter()
-            .find(|c| c.id == calendar_id)?;
-        let (dark, light) = self.store.account_color(&calendar.account_id).tones();
-        Some(Color::srgb(if ui.dark { dark } else { light }))
     }
 
     /// Selects `row`; the Note detail view (see the Notes page) reads the selection.
