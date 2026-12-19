@@ -12,7 +12,6 @@ publish = false
 
 [workspace.dependencies]
 anyhow = "1.0"
-async-channel = "2.5"
 chrono = "0.4.45"
 # Dev-only: DST dates whose local midnight does not exist, for `local_midnight` tests.
 chrono-tz = "0.10"
