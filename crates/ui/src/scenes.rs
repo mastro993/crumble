@@ -18,7 +18,7 @@ pub const SCENES: &[Scene] = &[
     }),
     ("calendar-week", |s| s.shell.navigate(Route::Calendar)),
     ("agenda", |s| s.shell.navigate(Route::Agenda)),
-    // The context menu of the Standup's row, which has a Note.
+    // The context menu of the Standup's row, which has a Note, opened where it was clicked.
     ("agenda-row-menu", |s| {
         s.shell.navigate(Route::Agenda);
         let standup = s
@@ -29,7 +29,7 @@ pub const SCENES: &[Scene] = &[
             .find(|event| event.id == "standup")
             .cloned();
         if let Some(standup) = standup {
-            s.open_agenda_row_menu(&Row::Event(standup), PointerPress { x: 180.0, y: 160.0 });
+            s.open_agenda_row_menu(&Row::Event(standup), PointerPress { x: 180.0, y: 300.0 });
         }
     }),
 ];
