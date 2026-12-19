@@ -155,8 +155,8 @@ impl Crumble {
             .calendars()
             .iter()
             .find(|c| c.id == calendar_id)?;
-        let (dark, light) = self.store.account_color(&calendar.account_id).tones();
-        Some(Color::srgb(if ui.dark { dark } else { light }))
+        let color = self.store.account_color(&calendar.account_id);
+        Some(crate::account_color::tint(color, ui.dark))
     }
 
     /// Reads the Events of the dates on screen in the shown Calendars, unless they are already

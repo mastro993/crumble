@@ -137,14 +137,12 @@ fn recordings(s: &Crumble, k: &Kit, ui: &Surfaces) -> El {
     )
 }
 
-/// What `provider` is called where the user picks it to transcribe: the picked Local Model's
-/// name for Local Models.
+/// What `provider` is called mid-sentence: as the Transcript tab names it, or "a Local Model"
+/// while no downloaded one is picked.
 fn transcriber_name(s: &Crumble, provider: Provider) -> String {
     match provider {
-        Provider::Local => (s.picked_local_model())
-            .map_or("a Local Model", |downloaded| downloaded.model.name.as_str())
-            .to_owned(),
-        _ => provider.name().to_owned(),
+        Provider::Local if s.picked_local_model().is_none() => "a Local Model".to_owned(),
+        _ => s.transcriber_name(provider),
     }
 }
 
