@@ -1,7 +1,9 @@
 //! Crumble's views and presentation state, on Rune (ADR 0012).
 
+mod agenda;
 mod calendar;
 mod crumble;
+mod event_details;
 pub mod fixture;
 mod icons;
 mod route;

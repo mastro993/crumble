@@ -1,9 +1,12 @@
 //! The main window's state, `S` of the Rune app (ADR 0012): one struct, its fields grouped by
 //! area, each with one owner.
 
+use crate::agenda::AgendaPage;
 use crate::calendar::CalendarPage;
 use crate::shell::Shell;
+use chrono::{DateTime, Local};
 use crumble_eventkit::Access;
+use crumble_notes::Notes;
 use crumble_store::Store;
 use crumble_sync::{CalendarSync, Polled};
 use rune::{AppHandle, Tx};
@@ -13,22 +16,27 @@ use std::sync::Arc;
 pub struct Crumble {
     /// Written through its own methods, on the UI thread.
     pub(crate) store: Store,
+    /// Notes and Quick notes, written through its own methods, on the UI thread.
+    pub(crate) notes: Notes,
     /// Calendar access, Accounts and Calendars, read from EventKit by `poll`.
     pub(crate) calendars: CalendarSync,
     pub(crate) shell: Shell,
     pub(crate) calendar: CalendarPage,
+    pub(crate) agenda: AgendaPage,
     /// Whether [`Crumble::attach_live`] ran.
     attached: bool,
 }
 
 impl Crumble {
-    /// State around `store` and `calendars`, on the Home page.
-    pub(crate) fn new(store: Store, calendars: CalendarSync) -> Self {
+    /// State around `store`, `notes` and `calendars`, on the Home page.
+    pub(crate) fn new(store: Store, notes: Notes, calendars: CalendarSync) -> Self {
         Self {
             store,
+            notes,
             calendars,
             shell: Shell::default(),
             calendar: CalendarPage::new(),
+            agenda: AgendaPage::default(),
             attached: false,
         }
     }
@@ -36,7 +44,7 @@ impl Crumble {
     /// The state of the running app: Crumble's database, and sync types with no reader until
     /// [`Crumble::attach_live`] runs in `on_ready`, after the first frame.
     pub fn live() -> Self {
-        Self::new(Store::open(), CalendarSync::default())
+        Self::new(Store::open(), Notes::open(), CalendarSync::default())
     }
 
     /// Starts reading EventKit: the access, the Accounts and Calendars, and the Calendar page's
@@ -49,8 +57,14 @@ impl Crumble {
         let handle = app.clone();
         let waker: rune::Waker = Arc::new(move || handle.wake());
         self.calendars.attach(waker.clone());
-        self.calendar.events.attach(waker);
+        self.calendar.events.attach(waker.clone());
+        self.agenda.events.attach(waker);
         self.refresh_events(false);
+    }
+
+    /// Shows or hides the sidebar of the page on screen; only the Agenda page has one.
+    pub fn toggle_sidebar(&mut self) {
+        self.shell.toggle_sidebar();
     }
 
     /// Opens the page before this one in the history, if any.
@@ -75,14 +89,19 @@ impl Crumble {
         self.calendar.events.refresh(range, ids, force)
     }
 
-    /// Takes what EventKit reads landed. True when something drawn changed, so a window at rest
-    /// draws nothing.
-    pub(crate) fn poll(&mut self) -> bool {
+    /// Takes what EventKit reads landed and keeps the Agenda current as of `now`. True when
+    /// something drawn changed, so a window at rest draws nothing.
+    pub(crate) fn poll(&mut self, now: DateTime<Local>, tx: &mut Tx) -> bool {
         // An EventKit change, or an answer to the access prompt, can move the Events too.
         let polled = self.calendars.poll();
+        if polled.eventkit_changed {
+            self.agenda.events.mark_stale();
+        }
         let cleared = reread(polled).is_some_and(|force| self.refresh_events(force));
         let landed = self.calendar.events.poll();
-        polled.changed || cleared || landed
+        let agenda = self.poll_agenda(now, tx);
+        let toast = self.shell.expire_toast(now.into());
+        polled.changed || cleared || landed || agenda || toast
     }
 }
 
@@ -95,9 +114,15 @@ fn reread(polled: Polled) -> Option<bool> {
 
 /// `AppSpec::poll`: [`Crumble::poll`], drawing without animation when it changed anything.
 pub(crate) fn poll(s: &mut Crumble, _: f64, tx: &mut Tx) -> bool {
-    let changed = s.poll();
+    let changed = s.poll(tx.wall_time().into(), tx);
     if changed {
-        tx.instant();
+        // The rows of the Agenda fade in once the first read lands; everything else is drawn at
+        // once.
+        if s.agenda.take_first_read() {
+            tx.animated();
+        } else {
+            tx.instant();
+        }
     }
     changed
 }

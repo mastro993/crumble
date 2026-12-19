@@ -2,10 +2,15 @@
 //! snapshot never reads the Mac's Calendars or the user's database and asks for no permission.
 
 use crate::crumble::Crumble;
+use chrono::Utc;
 use chrono::{DateTime, Duration, Local, NaiveDate, NaiveTime, TimeZone};
-use crumble_eventkit::{Access, Account, Calendar, Event, Provider, When};
+use crumble_calendar::agenda::Span;
+use crumble_eventkit::{
+    Access, Account, Calendar, Event, Join, Participant, Provider, Response, When,
+};
+use crumble_notes::Notes;
 use crumble_store::Store;
-use crumble_sync::{CalendarEvents, CalendarSync};
+use crumble_sync::{AgendaEvents, CalendarEvents, CalendarSync};
 
 /// A window with made-up Calendars and a week of Events around `now`, on the Home page, with no
 /// EventKit reader.
@@ -18,13 +23,57 @@ pub fn state(now: DateTime<Local>) -> Crumble {
         calendar("work-cal", "work", "Work", 0x4285f4),
         calendar("home-cal", "home", "Home", 0x34a853),
     ];
+    let today = now.date_naive();
     let mut crumble = Crumble::new(
         Store::in_memory(),
+        notes(now),
         CalendarSync::fixture(Access::Granted, accounts, calendars),
     );
-    crumble.calendar.focused = now.date_naive();
-    crumble.calendar.events = CalendarEvents::fixture(events(now.date_naive()));
+    crumble.calendar.focused = today;
+    crumble.calendar.events = CalendarEvents::fixture(events(today));
+    // The Agenda has read the 30 days either side of today, as its first read does.
+    let span = Span {
+        from: today - Duration::days(30),
+        to: today + Duration::days(31),
+        calendar_ids: vec!["work-cal".into(), "home-cal".into()],
+    };
+    crumble.agenda.events = AgendaEvents::fixture(events(today), span);
     crumble
+}
+
+/// A Note for the Standup and Quick notes from yesterday and the morning, all made up.
+fn notes(now: DateTime<Local>) -> Notes {
+    let mut notes = Notes::in_memory();
+    let today = now.date_naive();
+    let made =
+        |notes: &mut Notes, event: Option<&Event>, at: DateTime<Local>, title: Option<&str>| {
+            let result = notes
+                .create(event, at.with_timezone(&Utc))
+                .and_then(|note| {
+                    notes.set_title(&note.id, title, at.with_timezone(&Utc))?;
+                    Ok(note)
+                });
+            if let Err(error) = result {
+                panic!("fixture Note: {error}");
+            }
+        };
+    let standup = events(today)
+        .into_iter()
+        .find(|event| event.id == "standup");
+    made(
+        &mut notes,
+        standup.as_ref(),
+        at(today, 9, 30),
+        Some("Standup notes"),
+    );
+    made(
+        &mut notes,
+        None,
+        at(today - Duration::days(1), 16, 20),
+        Some("Groceries"),
+    );
+    made(&mut notes, None, at(today, 8, 40), None);
+    notes
 }
 
 fn account(id: &str, name: &str, provider: Provider) -> Account {
@@ -69,6 +118,15 @@ fn event(id: &str, calendar_id: &str, title: &str, when: When) -> Event {
     }
 }
 
+fn participant(name: &str, response: Response, organizer: bool, you: bool) -> Participant {
+    Participant {
+        name: name.into(),
+        response,
+        organizer,
+        you,
+    }
+}
+
 fn timed(date: NaiveDate, from: (u32, u32), to: (u32, u32)) -> When {
     When::Timed {
         start: at(date, from.0, from.1),
@@ -87,12 +145,27 @@ fn events(today: NaiveDate) -> Vec<Event> {
             "Standup",
             timed(today, (9, 30), (10, 0)),
         ),
-        event(
-            "review",
-            "work-cal",
-            "Design review",
-            timed(today, (10, 0), (11, 30)),
-        ),
+        Event {
+            description: Some(
+                "Walk through the new calendar. Notes at https://example.com/review".into(),
+            ),
+            join: Some(Join {
+                url: "https://meet.example.com/review".into(),
+                service: "Google Meet",
+            }),
+            participants: vec![
+                participant("Ada Lovelace", Response::Accepted, true, false),
+                participant("Grace Hopper", Response::Tentative, false, false),
+                participant("Alan Turing", Response::Declined, false, false),
+                participant("Me", Response::Pending, false, true),
+            ],
+            ..event(
+                "review",
+                "work-cal",
+                "Design review",
+                timed(today, (10, 0), (11, 30)),
+            )
+        },
         event(
             "coffee",
             "home-cal",

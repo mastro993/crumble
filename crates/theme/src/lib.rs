@@ -35,6 +35,33 @@ pub mod rail {
     pub const GAP: f32 = 8.0;
 }
 
+/// How much of the shell color a second-level column takes on over the page.
+const COLUMN_SHELL_SHARE: f32 = 0.35;
+
+/// Sidebar metrics in points, shared by the Agenda list and the Settings sections.
+pub mod sidebar {
+    /// Width a sidebar starts at.
+    pub const DEFAULT_WIDTH: f32 = 320.0;
+    /// Narrowest a sidebar resizes to.
+    pub const MIN_WIDTH: f32 = 240.0;
+    /// Widest a sidebar resizes to.
+    pub const MAX_WIDTH: f32 = 480.0;
+    /// Seconds a sidebar takes to slide open or shut.
+    pub const SLIDE_SECONDS: f32 = 0.22;
+    /// Width of the grip along a sidebar's trailing edge.
+    pub const GRIP_WIDTH: f32 = 6.0;
+    /// Width of the line that marks the edge while it is held, centred on the hairline.
+    pub const HIGHLIGHT_WIDTH: f32 = 3.0;
+    /// Points an arrow key resizes by.
+    pub const KEY_STEP: f32 = 8.0;
+    /// Horizontal padding inside a row.
+    pub const ROW_PADDING: f32 = 8.0;
+    /// Corner radius of a row's selection fill.
+    pub const RADIUS: f32 = 8.0;
+    /// Size of a section title or a small heading.
+    pub const DETAIL_SIZE: f32 = 12.0;
+}
+
 /// The page panel's shadow over the header and rail: a soft wide blur and a tighter one
 /// beneath it, so the panel reads as raised above the chrome.
 pub fn panel_shadow() -> [Shadow; 2] {
@@ -94,6 +121,12 @@ impl Surfaces {
     /// Unselected rail icons and hints: 76% of the secondary ink.
     pub fn faint(&self) -> Color {
         self.muted.alpha(self.muted.a * 0.76)
+    }
+
+    /// A second-level column such as the Agenda list: the shell color over the page at 35%, so
+    /// the column sits between them, nearer the page.
+    pub fn column(&self) -> Color {
+        self.page.mix(self.shell, COLUMN_SHELL_SHARE)
     }
 }
 
@@ -184,6 +217,24 @@ mod tests {
         };
         let (a, b) = (blended.luminance(), surface.luminance());
         (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    }
+
+    #[test]
+    fn the_column_sits_between_the_shell_and_the_page_nearer_the_page() {
+        for dark in [false, true] {
+            let s = surfaces(dark);
+            let (lo, hi) = if s.shell.luminance() < s.page.luminance() {
+                (s.shell, s.page)
+            } else {
+                (s.page, s.shell)
+            };
+            let column = s.column().luminance();
+            assert!(
+                lo.luminance() < column && column < hi.luminance(),
+                "dark={dark}"
+            );
+            assert!((column - s.page.luminance()).abs() < (column - s.shell.luminance()).abs());
+        }
     }
 
     #[test]

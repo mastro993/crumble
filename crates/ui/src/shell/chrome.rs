@@ -1,6 +1,8 @@
 //! The window: header, rail and the page panel.
 
 use super::rail;
+use super::toast;
+use crate::agenda;
 use crate::calendar;
 use crate::crumble::Crumble;
 use crate::icons;
@@ -19,25 +21,30 @@ const HEADER_GAP: f32 = 2.0;
 /// `AppSpec::view`: the header across the top, then the rail and the panel under it.
 pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
     let ui = surfaces(cx.system_dark());
-    col()
+    // Menus, dialogs, boxes and toasts mount here, above the window.
+    let mut layer = Vec::new();
+    let window = col()
         .key("shell")
         .w_full()
         .h_full()
         .fill(ui.shell)
-        .child(header(s, cx, ui))
+        .child(header(s, cx, ui, &mut layer))
         .child(
             row()
                 .w_full()
                 .grow(1.0)
                 .min_h(0.0)
                 .child(rail::view(s, ui))
-                .child(panel(s, cx, ui)),
-        )
+                .child(panel(s, cx, ui, &mut layer)),
+        );
+    agenda::menu::overlays(s, ui, &mut layer);
+    toast::overlay(s, cx, ui, &mut layer);
+    rune_kit::root(window, layer)
 }
 
 /// The 42 pt header. Empty space in it moves the window and zooms it on a double click; its
 /// buttons do neither.
-fn header(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
+fn header(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces, layer: &mut Vec<El>) -> El {
     let k = kit(ui.dark);
     let mut leading = row()
         .h_full()
@@ -66,6 +73,9 @@ fn header(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
         .h(HEADER_HEIGHT)
         .center_y()
         .window_drag();
+    if s.shell.has_sidebar() {
+        leading = leading.child(agenda::sidebar_toggle(s, ui));
+    }
     if s.shell.route == Route::Calendar {
         leading = leading.children(calendar::today_button(s, cx, ui));
         // Previous, the title and Next sit centred on the window, whatever the sides hold. The
@@ -81,7 +91,14 @@ fn header(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
                 .child(calendar::period_nav(s, ui)),
         );
     }
-    bar.child(leading)
+    let mut bar = bar.child(leading);
+    if s.shell.route == Route::Agenda {
+        // The selected Event's buttons sit at the trailing end.
+        bar = bar.child(el().grow(1.0).h_full().window_drag()).children(
+            agenda::event_buttons(s, cx, ui, layer).map(|buttons| row().pr(12.0).child(buttons)),
+        );
+    }
+    bar
 }
 
 /// A back or forward arrow, dimmed while there is nowhere to go. Dimmed or not it keeps its
@@ -110,9 +127,10 @@ fn arrow(
 
 /// The page, in a panel on the page color with rounded corners, a hairline edge and a small
 /// space to the window's trailing and bottom edges.
-fn panel(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces) -> El {
+fn panel(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces, layer: &mut Vec<El>) -> El {
     let page = match &s.shell.route {
         Route::Calendar => calendar::page(s, cx, ui),
+        Route::Agenda => agenda::page(s, cx, ui, layer),
         route => title_only(route, ui),
     };
     let mut panel = el()

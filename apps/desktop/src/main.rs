@@ -49,7 +49,7 @@ fn attach(handle: &AppHandle<Crumble>) {
 }
 
 /// The View and Go menus. Rune supplies the app menu with Quit. Previous, Next and Today act
-/// only on the Calendar page.
+/// only on the Calendar page, and Toggle Sidebar only on the Agenda page.
 fn menus(app: App<Crumble>) -> anyhow::Result<App<Crumble>> {
     let item =
         |title: &str, id: &str, menu: &str, keys: &str, action: fn(&mut Crumble, &mut rune::Tx)| {
@@ -78,6 +78,16 @@ fn menus(app: App<Crumble>) -> anyhow::Result<App<Crumble>> {
             "View",
             "mod+right",
             |s, _| s.calendar_step(true),
+        )?)
+        .menu_item(item(
+            "Toggle Sidebar",
+            "view-sidebar",
+            "View",
+            "mod+b",
+            |s, tx| {
+                s.toggle_sidebar();
+                tx.animated();
+            },
         )?)
         .menu_item(item("Back", "go-back", "Go", "mod+[", |s, _| s.go_back())?)
         .menu_item(item("Forward", "go-forward", "Go", "mod+]", |s, _| {
