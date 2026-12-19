@@ -179,8 +179,7 @@ fn transcribe_all_asks_once_for_a_remote_model_and_sends_nothing_before_the_answ
 #[test]
 fn a_saved_length_never_opens_the_consent_question_from_a_background_save() {
     let (mut runtime, id) = super::stopped_unsaved();
-    runtime.state.provider_reads =
-        crate::provider_reads::ProviderReads::fixture(&[Provider::OpenAi]);
+    runtime.state.providers = crate::providers::Providers::fixture(&[Provider::OpenAi]);
     runtime
         .state
         .store
@@ -207,8 +206,7 @@ fn a_stop_that_queues_nothing_still_counts_for_transcribe_all() {
         panic!("start the Recording again: {error}");
     }
     // A remote Model nobody agreed to: the saved length queues nothing.
-    runtime.state.provider_reads =
-        crate::provider_reads::ProviderReads::fixture(&[Provider::OpenAi]);
+    runtime.state.providers = crate::providers::Providers::fixture(&[Provider::OpenAi]);
     runtime
         .state
         .store

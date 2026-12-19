@@ -4,7 +4,6 @@
 
 use crate::crumble::Crumble;
 use crate::note::NoteTab;
-use crate::provider_reads::ProviderReads;
 use crate::scenes::{began, open_event};
 use chrono::{DateTime, Utc};
 use crumble_notes::{NoteId, Track, TranscriptSegment};
@@ -87,7 +86,6 @@ pub(crate) fn consent(s: &mut Crumble) {
     let Some((id, began)) = recorded(s) else {
         return;
     };
-    s.provider_reads = ProviderReads::fixture(&[Provider::OpenAi]);
     s.store.set_transcription_provider(Provider::OpenAi.id());
     s.sync_note(began);
     s.transcribe(id, None, true);

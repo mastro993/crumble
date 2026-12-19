@@ -138,6 +138,22 @@ impl Crumble {
             .to_owned()
     }
 
+    /// The Model the remote `provider` uses for `job`: the one saved in Settings, else its
+    /// default; `None` when it doesn't do `job` or has neither.
+    pub(crate) fn provider_model(&self, provider: Provider, job: Job) -> Option<String> {
+        let remote = provider.remote()?;
+        let settings = self.store.provider(provider.id());
+        remote
+            .model(job, saved_model(&settings, job))
+            .map(str::to_owned)
+    }
+
+    /// `provider`'s key, for a job about to start; `None` when it has none. The error is for the
+    /// user. Only a job, a check or a listing reads a key, to put it in a request's header.
+    pub(crate) fn saved_key(&self, provider: Provider) -> Result<Option<String>, String> {
+        self.providers.keychain.get(provider)
+    }
+
     /// Whether the remote `provider` has what every request needs: a key if it requires one,
     /// and an address requests can go to. Its Models are then picked in their jobs' sections.
     pub(crate) fn is_set_up(&self, provider: Provider) -> bool {

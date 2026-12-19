@@ -15,7 +15,7 @@ use crate::engines::harness::{
     text_of,
 };
 use crate::note::NoteTab;
-use crate::provider_reads::ProviderReads;
+use crate::providers::Providers;
 use crate::recording::controls::{RECORD_KEY, STOP_KEY};
 use crumble_notes::NoteId;
 use crumble_remote::Provider;
@@ -24,6 +24,7 @@ use std::time::{Duration, SystemTime};
 
 mod ask;
 mod queue;
+mod settings;
 
 pub(super) fn open_tab(runtime: &mut Runtime<Crumble>) {
     runtime.state.note.tab = Some(NoteTab::Transcript);
@@ -47,7 +48,7 @@ pub(super) fn saved_text(runtime: &mut Runtime<Crumble>, id: &NoteId) -> Vec<Str
 /// The Standup recorded, and a remote Transcription Model with a key picked and not agreed to.
 pub(super) fn with_remote() -> (Runtime<Crumble>, NoteId) {
     let (mut runtime, id) = recorded();
-    runtime.state.provider_reads = ProviderReads::fixture(&[Provider::OpenAi]);
+    runtime.state.providers = Providers::fixture(&[Provider::OpenAi]);
     runtime
         .state
         .store

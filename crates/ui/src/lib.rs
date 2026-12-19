@@ -11,7 +11,6 @@ pub mod fixture;
 mod icons;
 mod local_models;
 mod note;
-mod provider_reads;
 mod providers;
 mod recording;
 mod route;

@@ -14,7 +14,7 @@ use crate::crumble::Crumble;
 use crate::route::Route;
 use crate::settings::SettingsSection;
 use crumble_remote::{Job, Provider};
-use crumble_summarize::{Availability, apple_availability};
+use crumble_summarize::Availability;
 use rune_kit::{ComboboxState, SelectState};
 
 pub(crate) use languages::{LanguageRow, apple_language_rows};
@@ -95,11 +95,11 @@ impl ModelSettings {
 }
 
 impl Crumble {
-    /// Reads whether Apple's Model can run, and the locales it transcribes, as the running app
-    /// starts. Headless runs never call it.
+    /// Reads whether Apple's Model can run, which Settings and the jobs go by, and the locales it
+    /// transcribes, as the running app starts. Headless runs never call it.
     pub(crate) fn read_apple(&mut self) {
         let models = &mut self.settings.models;
-        models.apple = apple_availability();
+        models.apple = self.engines.apple_availability();
         models.apple_languages = apple_language_rows();
         models.reads_apple = true;
     }
@@ -114,7 +114,7 @@ impl Crumble {
             return false;
         }
         let was = models.apple;
-        models.apple = apple_availability();
+        models.apple = self.engines.apple_availability();
         models.apple_read_at = Some(now);
         let now_runs = was != Availability::Available && models.apple == Availability::Available;
         if now_runs {

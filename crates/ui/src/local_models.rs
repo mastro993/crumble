@@ -183,4 +183,19 @@ impl crate::crumble::Crumble {
         let slug = self.store.local_model()?;
         (self.local_models.downloaded().iter()).find(|downloaded| downloaded.model.slug == slug)
     }
+
+    /// The models folder and the picked Local Model, read from disk now, as a job needs it.
+    pub(crate) fn local_model_on_disk(&self) -> Option<(&Library, Downloaded)> {
+        let library = self.local_models.library.as_ref()?;
+        Some((library, library.get(self.store.local_model()?)?))
+    }
+
+    /// The picked Local Model's name, from its download or Handy's list, for the user.
+    pub(crate) fn local_model_name(&self) -> String {
+        let slug = self.store.local_model().unwrap_or_default();
+        self.picked_local_model()
+            .map(|downloaded| downloaded.model.name.clone())
+            .or_else(|| self.local_models.model(slug).map(|model| model.name))
+            .unwrap_or_else(|| "The Local Model".to_owned())
+    }
 }

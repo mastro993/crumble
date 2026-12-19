@@ -52,7 +52,7 @@ impl Crumble {
     /// The Summary Model's Provider picked in Settings, else Apple's when it can run.
     pub(crate) fn summary_provider(&self) -> Option<Provider> {
         self.store
-            .summary_provider(self.provider_reads.apple == Availability::Available)
+            .summary_provider(self.settings.models.apple == Availability::Available)
             .and_then(Provider::from_id)
     }
 

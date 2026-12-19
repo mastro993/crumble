@@ -7,7 +7,6 @@ use crate::calendars_popover::CalendarsPopover;
 use crate::engines::Engines;
 use crate::local_models::LocalModels;
 use crate::note::NotePage;
-use crate::provider_reads::ProviderReads;
 use crate::providers::Providers;
 use crate::recording::Recording;
 use crate::settings::SettingsPage;
@@ -52,8 +51,6 @@ pub struct Crumble {
     pub(crate) providers: Providers,
     /// Local Models: Handy's list, the downloaded ones and the downloads running.
     pub(crate) local_models: LocalModels,
-    /// What the jobs read of Providers, keys, Apple's Models and the Local Models.
-    pub(crate) provider_reads: ProviderReads,
     /// The handle jobs and macOS's answers report through, set by [`Crumble::connect`].
     pub(crate) app: Option<AppHandle<Crumble>>,
     /// Whether [`Crumble::attach_live`] ran.
@@ -80,7 +77,6 @@ impl Crumble {
             popover: CalendarsPopover::default(),
             providers: Providers::fixture(&[]),
             local_models: LocalModels::default(),
-            provider_reads: ProviderReads::fixture(&[]),
             app: None,
             attached: false,
         }
@@ -95,7 +91,6 @@ impl Crumble {
         live.engines = Engines::Mac;
         live.providers = Providers::live();
         live.local_models = LocalModels::open();
-        live.provider_reads = ProviderReads::live();
         live
     }
 
@@ -121,10 +116,9 @@ impl Crumble {
         {
             eprintln!("Could not recover the Recordings left unfinished: {error:#}");
         }
-        // What Settings and the jobs read, then the Summaries older Transcripts lack, for a
-        // Summary Model that keeps them on this Mac.
+        // Whether Apple's Model can run, which Settings and the jobs read, then the Summaries
+        // older Transcripts lack, for a Summary Model that keeps them on this Mac.
         self.read_apple();
-        self.provider_reads.read(self.engines.apple_availability());
         self.summarize_unsummarized();
         let handle = app.clone();
         let waker: rune::Waker = Arc::new(move || handle.wake());

@@ -8,7 +8,7 @@ use crate::engines::harness::{
 };
 use crate::note::NoteTab;
 use crate::note::actions::{BUTTON_KEY, SUMMARIZE_KEY};
-use crate::provider_reads::ProviderReads;
+use crate::providers::Providers;
 use crate::transcription::scenes::transcribed;
 use crate::{Crumble, fixture};
 use crumble_notes::{NoteId, Track, TranscriptSegment};
@@ -124,7 +124,7 @@ fn a_failed_summary_says_why_and_try_again_asks_the_same_provider() {
 #[test]
 fn with_no_summary_model_the_tab_points_to_settings() {
     let (mut runtime, _) = transcript_only();
-    runtime.state.provider_reads.apple = Availability::Unavailable;
+    runtime.state.settings.models.apple = Availability::Unavailable;
     redraw(&mut runtime);
     assert!(has(&runtime, SETTINGS_KEY));
     assert!(!has(&runtime, START_KEY));
@@ -133,7 +133,7 @@ fn with_no_summary_model_the_tab_points_to_settings() {
 #[test]
 fn summarize_again_with_runs_the_provider_picked_in_the_menu() {
     let (mut runtime, id) = transcript_only();
-    runtime.state.provider_reads = ProviderReads::fixture(&[Provider::OpenAi]);
+    runtime.state.providers = Providers::fixture(&[Provider::OpenAi]);
     runtime.click(BUTTON_KEY);
     runtime.click(SUMMARIZE_KEY);
     assert!(has(&runtime, &format!("{SUMMARIZE_KEY}-apple")));
@@ -185,7 +185,7 @@ fn only_a_summary_model_on_this_mac_gets_older_transcripts_unasked() {
 
     // A company's Model would be sent the text: it waits for the user to ask.
     let other = second_with_transcript(&mut runtime);
-    runtime.state.provider_reads = ProviderReads::fixture(&[Provider::OpenAi]);
+    runtime.state.providers = Providers::fixture(&[Provider::OpenAi]);
     runtime
         .state
         .store
@@ -217,7 +217,7 @@ fn only_a_summary_model_on_this_mac_gets_older_transcripts_unasked() {
 #[test]
 fn a_backlog_entry_is_dropped_at_its_turn_when_its_address_is_no_longer_local() {
     let (mut runtime, id) = transcript_only();
-    runtime.state.provider_reads = ProviderReads::fixture(&[Provider::OpenAi]);
+    runtime.state.providers = Providers::fixture(&[Provider::OpenAi]);
     runtime.state.summarization.queue.push_back(Queued {
         note: id.clone(),
         provider: Some(Provider::OpenAi),
