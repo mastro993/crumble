@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Fail if a crate crosses the GPUI / persistence / Objective-C / C++ inference boundaries.
+"""Fail if a crate crosses the Rune / persistence / Objective-C / C++ inference boundaries.
 
-The crate graph is supposed to keep domain crates free of GPUI and Diesel out of
-the UI; this check encodes that so a new dependency cannot silently undo it.
+The crate graph is supposed to keep domain crates free of Rune and Diesel out of
+the UI; this check encodes that so a new dependency cannot silently undo it (ADR 0012).
 Run from the workspace root. No cargo build is required.
 """
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -18,13 +19,14 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 
-GPUI = frozenset({"gpui", "gpui-pre"})
-GPUI_KIT = frozenset({"gpui-kit"})
+# GPUI is gone (ADR 0012); no crate takes any of it again.
+GPUI = frozenset({"gpui", "gpui-pre", "gpui-kit", "gpui-mcp"})
 DIESEL = frozenset({"diesel", "diesel_migrations"})
 
-# Who may take each group; every other package, including a new one, may not.
-GPUI_USERS = frozenset({"crumble", "crumble-ui", "crumble-theme", "crumble-sync"})
-GPUI_KIT_USERS = GPUI_USERS - {"crumble-sync"}
+# Who may take each group; every other package, including a new one, may not. `rune-core`, the
+# plain-data crate, is the one Rune crate `crumble-sync` may take beside the three UI crates.
+RUNE_USERS = frozenset({"crumble", "crumble-ui", "crumble-theme"})
+RUNE_CORE_USERS = RUNE_USERS | {"crumble-sync"}
 DIESEL_USERS = frozenset({"crumble-db", "crumble-store", "crumble-notes"})
 OBJC_USERS = frozenset({"crumble-eventkit", "crumble-audio", "crumble-notify"})
 # transcribe.cpp builds ggml's C++ with CMake; only the crate that runs Local Models takes it
@@ -48,32 +50,43 @@ def is_objc(dep: str) -> bool:
     return dep == "block2" or dep.startswith("objc2")
 
 
+def is_rune(dep: str) -> bool:
+    """Any Rune crate but `rune-core`."""
+    return (dep == "rune" or dep.startswith("rune-")) and dep != "rune-core"
+
+
 def forbidden(package: str, dep: str) -> bool:
-    # A GPUI user brings GPUI with it, so depending on one counts as depending on GPUI.
-    # ponytail: only GPUI is followed through workspace crates; `crumble-ui` reaches Diesel and
+    # A Rune user brings Rune with it, so depending on one counts as depending on Rune.
+    # ponytail: only Rune is followed through workspace crates; `crumble-ui` reaches Diesel and
     # objc2 through `crumble-store` and `crumble-eventkit` by design. Use `cargo metadata` if a
     # transitive Diesel or objc2 rule is ever wanted.
     return (
-        (dep in GPUI | GPUI_USERS and package not in GPUI_USERS)
-        or (dep in GPUI_KIT | GPUI_KIT_USERS and package not in GPUI_KIT_USERS)
+        dep in GPUI
+        or ((is_rune(dep) or dep in RUNE_USERS) and package not in RUNE_USERS)
+        or ((dep == "rune-core" or dep in RUNE_CORE_USERS) and package not in RUNE_CORE_USERS)
         or (dep in DIESEL and package not in DIESEL_USERS)
         or (is_objc(dep) and package not in OBJC_USERS)
         or (dep in TRANSCRIBE_CPP and package not in TRANSCRIBE_CPP_USERS)
     )
 
 
-# Source tokens that would smuggle a forbidden crate past Cargo.toml.
+# Source tokens that would smuggle a forbidden crate past Cargo.toml. `rune::` must not match the
+# tail of another path such as `prune::`, so each is searched as a path start.
 def forbidden_tokens(package: str) -> tuple[str, ...]:
-    tokens: list[str] = []
-    if package not in GPUI_USERS:
-        tokens.append("gpui::")
-    if package not in GPUI_KIT_USERS:
-        tokens.append("gpui_kit::")
+    tokens = ["gpui::", "gpui_kit::", "gpui_mcp::"]
+    if package not in RUNE_USERS:
+        tokens += ["rune::", "rune_kit::"]
+    if package not in RUNE_CORE_USERS:
+        tokens.append("rune_core::")
     if package not in DIESEL_USERS:
         tokens += ["diesel::", "diesel_migrations", "SqliteConnection"]
     if package not in TRANSCRIBE_CPP_USERS:
         tokens.append("transcribe_cpp::")
     return tuple(tokens)
+
+
+def mentions(text: str, token: str) -> bool:
+    return re.search(rf"(?<![A-Za-z0-9_]){re.escape(token)}", text) is not None
 
 
 def member_manifests() -> list[Path]:
@@ -154,8 +167,25 @@ def check_forbidden_src(path: Path, data: dict) -> list[str]:
     for src in (ROOT / path.parent).rglob("*.rs"):
         text = src.read_text()
         for token in forbidden_tokens(name):
-            if token in text:
+            if mentions(text, token):
                 errors.append(f"{src.relative_to(ROOT)}: {name} must not mention {token!r}")
+    return errors
+
+
+def check_rune_source(workspace_deps: dict) -> list[str]:
+    """Every Rune crate comes from one git URL and rev, else Cargo builds two copies of Rune."""
+    sources: dict[tuple[str, str], list[str]] = {}
+    errors: list[str] = []
+    for key, spec in workspace_deps.items():
+        dep = package_name(key, spec, workspace_deps)
+        if not (is_rune(dep) or dep == "rune-core"):
+            continue
+        if not isinstance(spec, dict) or "git" not in spec or "rev" not in spec:
+            errors.append(f"Cargo.toml: workspace dependency {key} must set git and rev")
+            continue
+        sources.setdefault((spec["git"], spec["rev"]), []).append(key)
+    if len(sources) > 1:
+        errors.append(f"Cargo.toml: Rune crates come from {len(sources)} git sources: {sorted(sources)}")
     return errors
 
 
@@ -167,6 +197,7 @@ def main() -> int:
         return 1
     root = tomllib.loads((ROOT / "Cargo.toml").read_text())
     workspace_deps = root.get("workspace", {}).get("dependencies", {})
+    errors.extend(check_rune_source(workspace_deps))
     for path in manifests:
         data = tomllib.loads(path.read_text())
         errors.extend(check_workspace_versions(path.relative_to(ROOT), data))
