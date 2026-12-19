@@ -6,9 +6,11 @@ use crumble_ui::{Crumble, SCENES, SIZE, fixture, spec};
 use rune::{App, Env, Runtime};
 use std::time::SystemTime;
 
-// A test crate's root resolves `mod` beside it, so the page's file says where it is.
+// A target's root file looks for its modules beside it, so each area names its own file.
 #[path = "screens/agenda.rs"]
 mod agenda;
+#[path = "screens/calendar.rs"]
+mod calendar;
 #[path = "screens/note.rs"]
 mod note;
 #[path = "screens/recording.rs"]
@@ -71,6 +73,9 @@ fn every_scene_is_listed_once() {
         [
             "shell",
             "calendar-week",
+            "calendar-month",
+            "calendar-year",
+            "event-card",
             "agenda",
             "agenda-row-menu",
             "note",
@@ -130,11 +135,23 @@ fn the_calendar_week_scene_places_events_and_opens_at_eight() {
     assert!(labels.iter().any(|(key, _)| key == "calendar-title"));
 }
 
-/// A press and release at the middle of the element keyed `key`, then two frames.
+/// The edges `[left, top, right, bottom]` of the element keyed `key`, in window points.
+fn bounds(runtime: &Runtime<Crumble>, key: &str) -> Option<[f64; 4]> {
+    let element = runtime
+        .elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some(key))?;
+    let [x, y, w, h] = element.rect.map(f64::from);
+    Some([x, y, x + w, y + h])
+}
+
+/// The pointer moved onto the middle of the element keyed `key` as drawn, then a press and
+/// release there, then two frames.
 fn click(runtime: &mut Runtime<Crumble>, key: &str) {
     let Some((x, y)) = runtime.find(key) else {
         panic!("nothing keyed {key} to click");
     };
+    runtime.pointer_move(x, y);
     runtime.pointer_down(x, y);
     runtime.pointer_up(x, y);
     runtime.frame(0.0);

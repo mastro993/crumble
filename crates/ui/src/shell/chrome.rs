@@ -14,17 +14,19 @@ use crumble_theme::{
     HEADER_HEIGHT, PANEL_INSET, SURFACE_RADIUS, Surfaces, kit, panel_shadow, surfaces,
 };
 use rune::{Cx, El, Icon, col, el, row, text};
-use rune_kit::{IconButton, IconButtonVariant};
+use rune_kit::{IconButton, IconButtonVariant, root};
 
 /// Space between the traffic lights and the first header button.
 const HEADER_LEADING_GAP: f32 = 8.0;
+/// Space between the last header control and the window's trailing edge.
+const HEADER_TRAILING_GAP: f32 = 12.0;
 /// Gap between header buttons.
 const HEADER_GAP: f32 = 2.0;
 
 /// `AppSpec::view`: the header across the top, then the rail and the panel under it.
 pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
     let ui = surfaces(cx.system_dark());
-    // Menus, dialogs, boxes and toasts mount here, above the window.
+    // The Event card, menus, dialogs, boxes and toasts mount here, above the window.
     let mut layer = Vec::new();
     let window = col()
         .key("shell")
@@ -40,18 +42,19 @@ pub(crate) fn view(s: &Crumble, cx: &mut Cx<Crumble>) -> El {
                 .child(rail::view(s, ui))
                 .child(panel(s, cx, ui, &mut layer)),
         );
+    if s.shell.route == Route::Calendar {
+        calendar::card_overlay(s, cx, ui, kit(ui.dark), &mut layer);
+    }
     agenda::menu::overlays(s, ui, &mut layer);
     note::overlays(s, ui, &mut layer);
     transcription::ask::overlays(s, ui, &mut layer);
     toast::overlay(s, cx, ui, &mut layer);
     // Coming back from System Settings shows what changed there.
-    rune_kit::root(window, layer).on_window_focus(
-        |s: &mut Crumble, focused: bool, _: &mut rune::Tx| {
-            if focused {
-                s.read_notification_status();
-            }
-        },
-    )
+    root(window, layer).on_window_focus(|s: &mut Crumble, focused: bool, _: &mut rune::Tx| {
+        if focused {
+            s.read_notification_status();
+        }
+    })
 }
 
 /// The 42 pt header. Empty space in it moves the window and zooms it on a double click; its
@@ -94,36 +97,44 @@ fn header(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces, layer: &mut Vec<El>)
     }
     if s.shell.route == Route::Calendar {
         leading = leading.children(calendar::today_button(s, cx, ui));
+    }
+    // Empty space between the two ends moves the window.
+    bar = bar
+        .child(leading)
+        .child(el().key("header-drag").grow(1.0).h_full().window_drag());
+    if s.shell.route == Route::Calendar {
         // Previous, the title and Next sit centred on the window, whatever the sides hold. The
-        // row is the bar's first child, so the leading buttons draw and take presses over it.
+        // row comes after the drag space, so its buttons take presses over it; the row itself
+        // takes none, so the leading buttons under its empty sides keep theirs.
         bar = bar.child(
             row()
                 .key("header-centre")
                 .absolute(0.0, 0.0)
                 .w_full()
                 .h_full()
-                .window_drag()
                 .justify_center()
                 .center_y()
                 .child(calendar::period_nav(s, ui)),
         );
     }
-    let bar = bar.child(leading);
-    // The Recording pill sits at the trailing end of every page, before the selected Event's
-    // buttons and the Note actions.
+    // The Recording pill sits at the trailing end of every page, before the Calendar view
+    // switch, or the selected Event's buttons and the Note actions.
     let mut trailing = row()
         .key("header-trailing")
-        .pr(12.0)
+        .pr(HEADER_TRAILING_GAP)
         .gap(HEADER_GAP)
         .center_y()
         .children(controls::pill(s, cx, ui));
-    if s.shell.route == Route::Agenda {
-        trailing = trailing
-            .children(agenda::event_buttons(s, cx, ui, layer))
-            .children(note::header_button(s, ui, layer));
+    match s.shell.route {
+        Route::Calendar => trailing = trailing.child(calendar::view_switch(s, ui)),
+        Route::Agenda => {
+            trailing = trailing
+                .children(agenda::event_buttons(s, cx, ui, layer))
+                .children(note::header_button(s, ui, layer));
+        }
+        _ => {}
     }
-    bar.child(el().key("header-drag").grow(1.0).h_full().window_drag())
-        .child(trailing)
+    bar.child(trailing)
 }
 
 /// A back or forward arrow, dimmed while there is nowhere to go. Dimmed or not it keeps its
@@ -161,6 +172,9 @@ fn panel(s: &Crumble, cx: &mut Cx<Crumble>, ui: &Surfaces, layer: &mut Vec<El>) 
     let mut panel = el()
         .key("panel")
         .grow(1.0)
+        // A page's content never makes the panel wider than the window: a long Event title
+        // truncates instead.
+        .min_w(0.0)
         .h_full()
         .shrink_by(0.0)
         .mr(PANEL_INSET)

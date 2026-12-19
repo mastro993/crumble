@@ -1,19 +1,31 @@
-//! An Event's details: the buttons the Agenda page's header shows for the selected Event, and
-//! the pieces its description and participants boxes share with the Calendar's hover card. All
-//! read-only, as Crumble never changes Events; a meeting link becomes a Join button while the
-//! Event is today and not over.
+//! An Event's details, read-only, as Crumble never changes Events: the Calendar page's hover
+//! card over an Event chip, and the buttons the Agenda page's header shows for the selected
+//! Event with the description and participants boxes they open. Both share the title, the
+//! participant rows and the Join button, which a meeting link becomes while the Event is today
+//! and not over.
 
 use crate::crumble::Crumble;
 use crate::icons;
 use chrono::{DateTime, Local};
-use crumble_calendar::events::joinable;
-use crumble_calendar::links::parse_links;
+use crumble_calendar::events::{joinable, when_text};
+use crumble_calendar::links::{one_paragraph, parse_links};
 use crumble_eventkit::{Event, Join, Participant, Response};
-use crumble_theme::{Surfaces, kit};
-use rune::{El, Link, Span, Tx, col, icon, row, text};
+use crumble_theme::Surfaces;
+use rune::{Color, El, Icon, Link, Span, TextStyle, Tx, col, icon, row, text};
 use rune_kit::{
-    Button, ButtonVariant, ControlSize, IconButton, IconButtonVariant, Placement, Popover,
+    Button, ButtonVariant, ControlSize, IconButton, IconButtonVariant, Kit, Placement, Popover,
 };
+
+const STATUS_ICON_SIZE: f32 = 14.0;
+
+/// Width of the card's content, before the card's own padding.
+pub(crate) const CARD_WIDTH: f32 = 320.0;
+/// Title lines the card shows before an ellipsis.
+const CARD_TITLE_LINES: usize = 2;
+/// Description lines the card shows before an ellipsis.
+const CARD_DESCRIPTION_LINES: usize = 3;
+/// Participants the card lists before "+N more".
+const CARD_PARTICIPANTS: usize = 3;
 
 /// Width of the description and participants boxes below the header.
 const BOX_WIDTH: f32 = 360.0;
@@ -23,7 +35,6 @@ const BOX_GAP: f32 = 16.0;
 const BOX_MAX_HEIGHT: f32 = 420.0;
 /// Space inside a box.
 const BOX_PADDING: f32 = 12.0;
-const STATUS_ICON_SIZE: f32 = 14.0;
 /// Keys of the header buttons, which open the boxes of the same name.
 pub(crate) const DESCRIPTION_KEY: &str = "event-description";
 pub(crate) const PARTICIPANTS_KEY: &str = "event-participants";
@@ -46,86 +57,155 @@ pub(crate) fn title(event: &Event) -> String {
 }
 
 /// The Event's meeting link, while it can be joined at `now`.
-pub(crate) fn join_at(event: &Event, now: DateTime<Local>) -> Option<&Join> {
+fn join_at(event: &Event, now: DateTime<Local>) -> Option<&Join> {
     event.join.as_ref().filter(|_| joinable(event, now))
 }
 
-/// A button that opens the meeting, named after its service.
-pub(crate) fn join_button(key: &'static str, join: &Join, ui: &Surfaces) -> El {
+/// A button that opens the meeting, named after its service, its video icon `icon_size` points
+/// wide. The caller picks its variant and size, and builds it.
+fn join_button(join: &Join, icon_size: f32) -> Button {
     let url = join.url.clone();
     Button::new(format!("Join {}", join.service))
-        .variant(ButtonVariant::Submit)
-        .control_size(ControlSize::Small)
-        .leading(icon(&icons::VIDEO, 14.0))
+        .leading(icon(&icons::VIDEO, icon_size))
         .on_press(move |_: &mut Crumble, tx: &mut Tx| {
             if let Err(error) = tx.open_url(&url) {
                 eprintln!("Could not open the meeting link: {error}");
             }
         })
-        .build(kit(ui.dark))
-        .key(key)
 }
 
-/// A participant's name after an icon for their answer, then whether they organize or are the
-/// user. Hovering the row names the answer.
-pub(crate) fn participant_row(index: usize, participant: &Participant, ui: &Surfaces) -> El {
-    let k = kit(ui.dark);
-    let (glyph, color, answer) = match participant.response {
+/// The icon, color and name of a participant's answer.
+fn answer(response: Response, k: &Kit) -> (&'static Icon, Color, &'static str) {
+    match response {
         Response::Accepted => (&icons::CHECK, k.c.success.icon, "Accepted"),
         Response::Tentative => (&icons::HELP_CIRCLE, k.c.warning.icon, "Maybe"),
         Response::Declined => (&icons::CLOSE, k.c.danger.icon, "Declined"),
-        Response::Delegated => (&icons::FORWARD, ui.muted, "Delegated"),
-        Response::Pending => (&icons::CLOCK, ui.muted, "Awaiting response"),
-    };
+        Response::Delegated => (&icons::FORWARD, k.c.icon_muted, "Delegated"),
+        Response::Pending => (&icons::CLOCK, k.c.icon_muted, "Awaiting response"),
+    }
+}
+
+/// A participant's name in `font` after an icon for their answer, then whether they organize or
+/// are the user. Hovering the row names the answer.
+fn participant_row(
+    index: usize,
+    participant: &Participant,
+    font: TextStyle,
+    ui: &Surfaces,
+    k: &Kit,
+) -> El {
+    let (glyph, color, name) = answer(participant.response, k);
     let role = match (participant.organizer, participant.you) {
         (true, true) => Some("Organizer · You"),
         (true, false) => Some("Organizer"),
         (false, true) => Some("You"),
         (false, false) => None,
     };
-    let name = text(participant.name.clone())
-        .font(k.ty.body)
+    let mut who = text(participant.name.clone())
+        .font(font)
         .color(ui.ink)
-        .truncate();
-    let name = if participant.response == Response::Declined {
-        name.strikes([(0, participant.name.len(), None)])
-    } else {
-        name
-    };
+        .truncate()
+        .min_w(0.0);
+    if participant.response == Response::Declined {
+        who = who.strike(0, participant.name.len(), None);
+    }
     row()
         .key(format!("participant-{index}"))
-        .gap(8.0)
+        .label(format!("{}, {name}", participant.name))
+        .help(name)
         .center_y()
+        .gap(8.0)
         .min_w(0.0)
-        .label(format!("{}, {answer}", participant.name))
-        .help(answer)
-        .child(icon(glyph, STATUS_ICON_SIZE).color(color))
-        .child(name)
-        .children(role.map(|role| text(role).font(k.ty.body).color(ui.muted).shrink_by(0.0)))
+        .child(icon(glyph, STATUS_ICON_SIZE).color(color).shrink_by(0.0))
+        .child(who)
+        .children(role.map(|role| text(role).font(font).color(ui.muted).shrink_by(0.0)))
 }
 
 /// A small muted heading over a group of details, as the sidebar titles its sections.
-pub(crate) fn heading(label: String, ui: &Surfaces) -> El {
-    text(label)
-        .font(kit(ui.dark).ty.text_xsmall_medium)
-        .color(ui.muted)
+fn heading(label: String, ui: &Surfaces, k: &Kit) -> El {
+    text(label).font(k.ty.text_xsmall_medium).color(ui.muted)
 }
 
 /// "1 participant" or "N participants".
-pub(crate) fn participants_heading(count: usize, ui: &Surfaces) -> El {
+fn participants_heading(count: usize, ui: &Surfaces, k: &Kit) -> El {
     heading(
         match count {
             1 => "1 participant".to_owned(),
             count => format!("{count} participants"),
         },
         ui,
+        k,
     )
+}
+
+/// The hover card's content: title, when, the start of the description, the first participants,
+/// and a Join button while it can be joined at `now`.
+pub(crate) fn card(event: &Event, now: DateTime<Local>, ui: &Surfaces, k: &Kit) -> El {
+    let more = event.participants.len().saturating_sub(CARD_PARTICIPANTS);
+    col()
+        .key("event-card-content")
+        .w(CARD_WIDTH)
+        .gap(12.0)
+        .child(
+            col()
+                .gap(2.0)
+                .child(
+                    text(title(event))
+                        .key("event-card-title")
+                        .font(k.ty.body_medium)
+                        .color(ui.ink)
+                        .wrap()
+                        .max_lines(CARD_TITLE_LINES),
+                )
+                .child(
+                    text(when_text(&event.when))
+                        .key("event-card-when")
+                        .font(k.ty.text_small)
+                        .color(ui.muted),
+                ),
+        )
+        .children(event.description.as_deref().map(|description| {
+            text(one_paragraph(&parse_links(description).0))
+                .key("event-card-description")
+                .font(k.ty.text_small)
+                .color(ui.muted)
+                .wrap()
+                .max_lines(CARD_DESCRIPTION_LINES)
+        }))
+        .children((!event.participants.is_empty()).then(|| {
+            col()
+                .key("event-card-participants")
+                .gap(4.0)
+                .child(participants_heading(event.participants.len(), ui, k))
+                .children(
+                    event
+                        .participants
+                        .iter()
+                        .take(CARD_PARTICIPANTS)
+                        .enumerate()
+                        .map(|(ix, participant)| {
+                            participant_row(ix, participant, k.ty.text_small, ui, k)
+                        }),
+                )
+                .children((more > 0).then(|| {
+                    text(format!("+{more} more"))
+                        .key("event-card-more")
+                        .font(k.ty.text_small)
+                        .color(ui.muted)
+                }))
+        }))
+        .children(join_at(event, now).map(|join| {
+            join_button(join, 16.0)
+                .variant(ButtonVariant::Contrast)
+                .build(k)
+                .key("event-card-join")
+                .w_full()
+        }))
 }
 
 /// `body` with its links underlined in the link color, each opening in the browser when
 /// pressed, Tab reaching each one.
-pub(crate) fn linked_text(key: &'static str, body: &str, ui: &Surfaces) -> El {
-    let k = kit(ui.dark);
+fn linked_text(key: &'static str, body: &str, ui: &Surfaces, k: &Kit) -> El {
     let color = k.c.info.icon;
     let (flat, links) = parse_links(body);
     let spans: Vec<Span> = links
@@ -165,7 +245,7 @@ pub(crate) fn buttons(
     ui: &Surfaces,
     layer: &mut Vec<El>,
 ) -> El {
-    let k = kit(ui.dark);
+    let k = crumble_theme::kit(ui.dark);
     let mut buttons = row()
         .key("event-buttons")
         .shrink_by(0.0)
@@ -182,14 +262,14 @@ pub(crate) fn buttons(
             .key(DESCRIPTION_KEY);
         let content = col()
             .gap(8.0)
-            .child(heading("Description".to_owned(), ui))
-            .child(linked_text("event-description-text", description, ui));
+            .child(heading("Description".to_owned(), ui, k))
+            .child(linked_text("event-description-text", description, ui, k));
         buttons = buttons.child(boxed(
             DESCRIPTION_KEY,
             trigger,
             content,
             open == Some(Details::Description),
-            ui,
+            k,
             layer,
         ));
     }
@@ -206,24 +286,32 @@ pub(crate) fn buttons(
             .label(format!("Participants, {count}"));
         let content = col()
             .gap(8.0)
-            .child(participants_heading(count, ui))
+            .child(participants_heading(count, ui, k))
             .children(
                 event
                     .participants
                     .iter()
                     .enumerate()
-                    .map(|(index, participant)| participant_row(index, participant, ui)),
+                    .map(|(index, participant)| {
+                        participant_row(index, participant, k.ty.body, ui, k)
+                    }),
             );
         buttons = buttons.child(boxed(
             PARTICIPANTS_KEY,
             trigger,
             content,
             open == Some(Details::Participants),
-            ui,
+            k,
             layer,
         ));
     }
-    buttons.children(join_at(event, now).map(|join| join_button(JOIN_KEY, join, ui)))
+    buttons.children(join_at(event, now).map(|join| {
+        join_button(join, 14.0)
+            .variant(ButtonVariant::Submit)
+            .control_size(ControlSize::Small)
+            .build(k)
+            .key(JOIN_KEY)
+    }))
 }
 
 /// `trigger` with `content` in a box below it while `open`.
@@ -232,7 +320,7 @@ fn boxed(
     trigger: El,
     content: El,
     open: bool,
-    ui: &Surfaces,
+    k: &Kit,
     layer: &mut Vec<El>,
 ) -> El {
     Popover::new(key)
@@ -250,7 +338,7 @@ fn boxed(
         )
         .open(open)
         .on_close(|s: &mut Crumble| s.agenda.details = None)
-        .build(kit(ui.dark), layer)
+        .build(k, layer)
 }
 
 impl Crumble {

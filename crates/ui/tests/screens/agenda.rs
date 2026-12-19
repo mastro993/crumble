@@ -177,7 +177,7 @@ fn clicking_a_row_selects_it_and_shows_its_events_buttons_in_the_header() {
     let labels = labels(&runtime);
     assert_eq!(
         label_of(&labels, "event-participants").as_deref(),
-        Some("Participants, 4")
+        Some("Participants, 5")
     );
     click(&mut runtime, "agenda-event-lunch/card");
     assert!(is_selected(&runtime, "agenda-event-lunch/card"));
@@ -193,7 +193,7 @@ fn the_description_and_participants_open_in_boxes_that_close_with_escape() {
     click(&mut runtime, "agenda-event-review/card");
     click(&mut runtime, "event-participants");
     assert!(has(&runtime, "participant-0"), "the box lists everyone");
-    assert!(has(&runtime, "participant-3"));
+    assert!(has(&runtime, "participant-4"));
     press(&mut runtime, Key::Escape);
     assert!(!has(&runtime, "participant-0"), "Escape closes the box");
     click(&mut runtime, "event-description");

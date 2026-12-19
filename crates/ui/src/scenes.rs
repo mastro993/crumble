@@ -5,6 +5,7 @@ use crate::route::Route;
 use crate::shell;
 use crate::transcription;
 use chrono::{DateTime, Utc};
+use crumble_calendar::CalendarView;
 use crumble_calendar::agenda::Row;
 use crumble_eventkit::{Event, When};
 use rune::{App, AppSpec, PointerPress};
@@ -21,7 +22,14 @@ pub const SCENES: &[Scene] = &[
         s.shell.navigate(Route::Calendar);
         s.shell.navigate(Route::Home);
     }),
-    ("calendar-week", |s| s.shell.navigate(Route::Calendar)),
+    ("calendar-week", |s| calendar(s, CalendarView::Week)),
+    ("calendar-month", |s| calendar(s, CalendarView::Month)),
+    ("calendar-year", |s| calendar(s, CalendarView::Year)),
+    // The details card of the Design review, open beside its Month view line.
+    ("event-card", |s| {
+        calendar(s, CalendarView::Month);
+        s.show_card("review");
+    }),
     ("agenda", |s| s.shell.navigate(Route::Agenda)),
     // The context menu of the Standup's row, which has a Note, opened where it was clicked.
     ("agenda-row-menu", |s| {
@@ -79,6 +87,12 @@ pub const SCENES: &[Scene] = &[
         }
     }),
 ];
+
+/// The Calendar page in `view`.
+fn calendar(s: &mut Crumble, view: CalendarView) {
+    s.shell.navigate(Route::Calendar);
+    s.show_calendar_view(view);
+}
 
 /// Opens the Agenda page on the fixture Event `id` and returns it.
 pub(crate) fn open_event(s: &mut Crumble, id: &str) -> Option<Rc<Event>> {

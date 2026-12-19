@@ -53,11 +53,11 @@ impl Crumble {
     /// State around `store`, `notes` and `calendars`, on the Home page.
     pub(crate) fn new(store: Store, notes: Notes, calendars: CalendarSync) -> Self {
         Self {
+            calendar: CalendarPage::new(store.calendar_view()),
             store,
             notes,
             calendars,
             shell: Shell::default(),
-            calendar: CalendarPage::new(),
             agenda: AgendaPage::default(),
             note: NotePage::default(),
             recording: Recording::default(),
@@ -183,9 +183,10 @@ fn reread(polled: Polled) -> Option<bool> {
     (polled.changed || polled.eventkit_changed).then_some(polled.eventkit_changed)
 }
 
-/// `AppSpec::poll`: [`Crumble::poll`], drawing without animation when it changed anything.
-pub(crate) fn poll(s: &mut Crumble, _: f64, tx: &mut Tx) -> bool {
-    let changed = s.poll(tx.wall_time().into(), tx);
+/// `AppSpec::poll`: [`Crumble::poll`] and the Event card's timers, both every time so neither
+/// cuts the other short. True when either changed something drawn.
+pub(crate) fn poll(s: &mut Crumble, clock: f64, tx: &mut Tx) -> bool {
+    let changed = s.poll(tx.wall_time().into(), tx) | s.poll_card(clock, tx);
     if changed {
         // The rows of the Agenda fade in once the first read lands; everything else is drawn at
         // once.
