@@ -3,7 +3,7 @@
 
 use super::controls::{
     ELAPSED_KEY, EMPTY_RECORD_KEY, FAILED_KEY, MIC_BUTTON_KEY, MIC_LINE_KEY, PLAY_KEY, RECORD_KEY,
-    STOP_KEY, SYSTEM_LINE_KEY,
+    STOP_KEY, SYSTEM_BUTTON_KEY, SYSTEM_LINE_KEY,
 };
 use super::{Audio, Target};
 use crate::note::Subject;
@@ -14,6 +14,7 @@ use chrono::{DateTime, Utc};
 use crumble_audio::Access;
 use crumble_eventkit::Event;
 use crumble_notes::NoteId;
+use rune::privacy::SystemSettingsPane;
 use rune::{CloseResponse, Env, QuitReason, QuitResponse, Runtime};
 use std::rc::Rc;
 use std::time::{Duration, SystemTime};
@@ -477,6 +478,16 @@ fn a_track_silent_for_ten_seconds_brings_up_its_line_and_it_goes_when_sound_come
     assert!(
         has(&runtime, MIC_BUTTON_KEY),
         "with its Open System Settings button"
+    );
+    runtime.click(SYSTEM_BUTTON_KEY);
+    runtime.click(MIC_BUTTON_KEY);
+    assert_eq!(
+        rune::privacy::take_open_settings_requests(),
+        [
+            SystemSettingsPane::ScreenRecording,
+            SystemSettingsPane::Microphone
+        ],
+        "each button opens its own pane"
     );
     if let Some(active) = &mut runtime.state.recording.active {
         active.system_silent = false;

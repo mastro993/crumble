@@ -22,6 +22,10 @@ use crate::{Action, BODY, RECORD, Response, Status, Suggestion};
 
 type Handler = Box<dyn Fn(Response) + Send + Sync>;
 
+/// System Settings › Notifications.
+const NOTIFICATION_SETTINGS: &str =
+    "x-apple.systempreferences:com.apple.Notifications-Settings.extension";
+
 /// Where the delegate sends clicks; set once, at launch.
 static HANDLER: OnceLock<Handler> = OnceLock::new();
 
@@ -165,6 +169,22 @@ pub fn post(suggestion: &Suggestion) {
         }
     });
     center.addNotificationRequest_withCompletionHandler(&request, Some(&block));
+}
+
+/// Opens System Settings › Notifications, where the user turns Crumble's notifications back on.
+/// A failure is logged.
+pub fn open_system_settings() {
+    // `open` takes tens of milliseconds, too long for the UI thread; waiting reaps it.
+    std::thread::spawn(|| {
+        match std::process::Command::new("/usr/bin/open")
+            .arg(NOTIFICATION_SETTINGS)
+            .status()
+        {
+            Ok(status) if status.success() => {}
+            Ok(status) => eprintln!("Could not open System Settings: open ended with {status}"),
+            Err(error) => eprintln!("Could not open System Settings: {error}"),
+        }
+    });
 }
 
 /// `done` as an `Fn` that runs it the first time only, as completion blocks are `Fn`.

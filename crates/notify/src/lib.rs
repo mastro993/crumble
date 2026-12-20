@@ -1,10 +1,10 @@
 //! Suggestions: macOS notifications that offer to record an Event as it starts, with a
 //! "Record" action, through `UNUserNotificationCenter` (ADR 0009).
 //!
-//! The caller decides what to suggest and what a click does; this crate only posts and hears
-//! back. A notification's identifier is the caller's key, so a click that relaunches Crumble
-//! still names its Event. Outside an app bundle, as in tests, and on other platforms, nothing
-//! posts and authorization reads as denied.
+//! The caller decides what to suggest and what a click does; this crate only posts, hears
+//! back, and opens System Settings › Notifications. A notification's identifier is the caller's
+//! key, so a click that relaunches Crumble still names its Event. Outside an app bundle, as in
+//! tests, and on other platforms, nothing posts and authorization reads as denied.
 
 #[cfg(target_os = "macos")]
 mod macos;
@@ -12,9 +12,9 @@ mod macos;
 mod unsupported;
 
 #[cfg(target_os = "macos")]
-pub use macos::{authorization, authorize, post, set_handler};
+pub use macos::{authorization, authorize, open_system_settings, post, set_handler};
 #[cfg(not(target_os = "macos"))]
-pub use unsupported::{authorization, authorize, post, set_handler};
+pub use unsupported::{authorization, authorize, open_system_settings, post, set_handler};
 
 /// Whether Crumble may show notifications.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

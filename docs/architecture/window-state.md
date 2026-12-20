@@ -52,7 +52,7 @@ Task pool threads have 2 MiB stacks (`crates/rune-core/src/task/pool.rs:35`); th
   | --- | --- | --- | --- | --- |
   | API keys | `Keychain::Live`, the login Keychain | `Keychain::Memory`, with the keys the fixture calls saved | `Keychain::Memory` | `providers` |
   | Microphone, process tap and playback | `Audio::Mac` | `Audio::Silent { mic }`: a Recording holds no files and a Player plays nothing | `Audio::Silent` | `recording` |
-  | Notifications | `Notifier::Mac` | `Notifier::Silent(status)`: posts nothing, reports `status` | `Notifier::Silent` | `suggestions` |
+  | Notifications | `Notifier::Mac` | `Notifier::Silent(status)`: posts nothing, opens nothing, reports `status` | `Notifier::Silent` | `suggestions` |
   | Transcripts, Summaries, Apple's Models, the locale | `Engines::Mac` | `Engines::Silent`: every job fails at once, Apple's Model can run, the locale is `en_US` | `Engines::Scripted`, under `cfg(test)`, answering from a script | `engines` |
 
 - `fixture::state(now)` builds a whole `Crumble` from data: in-memory `Store` and `Notes`, the sync types' `fixture` constructors with no reader, Notes with Transcripts and Summaries written through `Notes`, Events placed relative to `now`, and the fixture column above. `Crumble::live` sets the live variants; nothing else does.

@@ -6,6 +6,13 @@ use rune_core::{Latest, Tracked, Waker};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+/// System Settings › Privacy & Security › Calendars.
+const CALENDAR_PRIVACY: &str =
+    "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Calendars";
+/// System Settings › Internet Accounts.
+const INTERNET_ACCOUNTS: &str =
+    "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension";
+
 /// What one [`CalendarSync::poll`] found.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Polled {
@@ -104,6 +111,35 @@ impl CalendarSync {
             flag.store(true, Ordering::Release);
             if let Some(waker) = waker {
                 waker();
+            }
+        });
+    }
+
+    /// Opens System Settings › Privacy & Security › Calendars, where a refused Crumble is
+    /// allowed. Opens nothing until attached, so a fixture never does.
+    pub fn open_calendar_privacy(&self) {
+        self.open_system_settings(CALENDAR_PRIVACY);
+    }
+
+    /// Opens System Settings › Internet Accounts, where Accounts are added. Opens nothing until
+    /// attached, so a fixture never does.
+    pub fn open_internet_accounts(&self) {
+        self.open_system_settings(INTERNET_ACCOUNTS);
+    }
+
+    fn open_system_settings(&self, link: &'static str) {
+        if self.waker.is_none() {
+            return;
+        }
+        // `open` takes tens of milliseconds, too long for the UI thread; waiting reaps it.
+        std::thread::spawn(move || {
+            match std::process::Command::new("/usr/bin/open")
+                .arg(link)
+                .status()
+            {
+                Ok(status) if status.success() => {}
+                Ok(status) => eprintln!("Could not open System Settings: open ended with {status}"),
+                Err(error) => eprintln!("Could not open System Settings: {error}"),
             }
         });
     }

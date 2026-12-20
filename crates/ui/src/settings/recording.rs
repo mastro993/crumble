@@ -7,10 +7,6 @@ use crumble_theme::Surfaces;
 use rune::El;
 use rune_kit::{Button, ButtonVariant, Kit, Switch};
 
-/// Where System Settings shows Crumble's notifications.
-const NOTIFICATIONS_URL: &str =
-    "x-apple.systempreferences:com.apple.Notifications-Settings.extension";
-
 /// The Recording section's cards.
 pub(super) fn view(s: &Crumble, k: &Kit, ui: &Surfaces) -> Vec<El> {
     let on = s.store.suggests_recording();
@@ -51,9 +47,7 @@ pub(super) fn view(s: &Crumble, k: &Kit, ui: &Surfaces) -> Vec<El> {
                 .child(
                     Button::new("Open System Settings")
                         .variant(ButtonVariant::Ghost)
-                        .on_press(|_: &mut Crumble, tx: &mut rune::Tx| {
-                            let _ = tx.open_url(NOTIFICATIONS_URL);
-                        })
+                        .on_press(|s: &mut Crumble| s.suggestions.notifier.open_system_settings())
                         .build(k)
                         .key("settings-open-notifications"),
                 ),
