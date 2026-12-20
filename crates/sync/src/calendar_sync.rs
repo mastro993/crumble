@@ -128,7 +128,6 @@ impl CalendarSync {
     }
 
     fn open_system_settings(&self, link: &str) {
-        // Only the live app attaches; fixtures and tests stay off the Mac.
         if self.waker.is_none() {
             return;
         }
