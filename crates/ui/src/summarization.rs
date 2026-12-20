@@ -49,7 +49,8 @@ pub(crate) struct Running {
     cancelled: bool,
 }
 
-/// Why the Model failed, for the user.
+/// Why a Note's Summary failed, for the user: the Model's error, or a Summary that couldn't be
+/// saved.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Failure {
     pub(crate) message: String,

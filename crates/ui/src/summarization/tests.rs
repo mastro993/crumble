@@ -288,6 +288,35 @@ fn a_failed_summary_shows_its_error_above_the_one_the_note_already_had() {
 }
 
 #[test]
+fn a_summary_that_cannot_be_saved_fails_with_try_again() {
+    let (mut runtime, id) = transcript_only();
+    script(&runtime.state).hold();
+    runtime.state.summarize(id.clone(), Some(Provider::Apple));
+    assert!(pump(&mut runtime, |r| r
+        .state
+        .summarization
+        .job(&id)
+        .is_some()));
+    // The Note's row goes behind the queue's back, so the answer has nowhere to be kept.
+    let now = crate::engines::harness::now().into();
+    if let Err(error) = runtime.state.notes.delete(&id, now) {
+        panic!("deleting the Note: {error}");
+    }
+    script(&runtime.state).release();
+    assert!(pump(&mut runtime, |r| has(r, RETRY_KEY)));
+    assert_eq!(
+        text_of(&runtime, crate::transcription::view::STATUS_KEY).as_deref(),
+        Some("Couldn't save the Summary.")
+    );
+    let failure = runtime.state.summarization.failed.get(&id);
+    assert_eq!(
+        failure.and_then(|failure| failure.asked),
+        Some(Provider::Apple),
+        "Try again asks the same Provider"
+    );
+}
+
+#[test]
 fn a_transcript_with_no_speech_is_not_summarized_and_has_no_summary_tab() {
     let (mut runtime, id) = crate::engines::harness::recorded();
     // The script's default Transcript has no segments.

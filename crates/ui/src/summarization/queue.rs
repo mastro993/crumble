@@ -267,7 +267,9 @@ impl Crumble {
     }
 
     /// A job's end. A result whose job the record no longer holds changes nothing; one whose Note
-    /// no longer wants it frees the slot and is dropped. True when something drawn changed.
+    /// no longer wants it frees the slot and is dropped. The Summary is kept and shown if its Note
+    /// shows; a Model's error, or a Summary that cannot be saved, is a failure with Try again.
+    /// True when something drawn changed.
     pub(crate) fn summary_done(
         &mut self,
         note: &NoteId,
@@ -282,10 +284,22 @@ impl Crumble {
             return false;
         };
         if !job.cancelled {
-            match result {
-                Ok(text) => self.store_summary(note, job.provider, &job.model, &text, now),
+            let stored = match result {
+                Ok(text) => self
+                    .notes
+                    .set_summary(note, job.provider.id(), &job.model, &text, now)
+                    .map_err(|error| {
+                        eprintln!("Could not keep the Summary: {error:#}");
+                        "Couldn't save the Summary.".to_owned()
+                    }),
                 Err(message) => {
                     eprintln!("Could not summarize the Transcript: {message}");
+                    Err(message)
+                }
+            };
+            match stored {
+                Ok(info) => self.note_changed(note, |shown| shown.summary = Some(info.clone())),
+                Err(message) => {
                     let failure = Failure {
                         message,
                         asked: job.asked,
@@ -297,21 +311,5 @@ impl Crumble {
         }
         self.next_summary();
         true
-    }
-
-    /// Keeps `text` as the Note `id`'s Summary, and shows it if the Note shows.
-    fn store_summary(
-        &mut self,
-        id: &NoteId,
-        provider: Provider,
-        model: &str,
-        text: &str,
-        now: DateTime<Utc>,
-    ) {
-        match self.notes.set_summary(id, provider.id(), model, text, now) {
-            Ok(info) => self.note_changed(id, |note| note.summary = Some(info.clone())),
-            // As when the Transcript or its Note went while the job ran.
-            Err(error) => eprintln!("Could not keep the Summary: {error:#}"),
-        }
     }
 }
