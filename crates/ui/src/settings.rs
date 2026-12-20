@@ -10,6 +10,7 @@ mod section;
 
 use crate::crumble::Crumble;
 use crate::route::Route;
+use chrono::Weekday;
 use crumble_remote::Job;
 use crumble_store::account_label;
 use rune::TextEdit;
@@ -58,6 +59,13 @@ impl Crumble {
     /// Enables or Disables a Calendar.
     pub(crate) fn toggle_calendar_enabled(&mut self, id: &str) {
         self.store.toggle_calendar_disabled(id);
+        self.refresh_events(false);
+    }
+
+    /// Saves `day` as the First day of week, which moves the dates the Calendar page shows, so
+    /// their Events are read.
+    pub(crate) fn set_first_day_of_week(&mut self, day: Weekday) {
+        self.store.set_first_day_of_week(day);
         self.refresh_events(false);
     }
 
