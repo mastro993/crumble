@@ -33,5 +33,5 @@ Summary, Model and Provider are defined in [CONTEXT.md](../../CONTEXT.md); the d
   - Summarizing: "Summarizing… 40%" with a progress bar, or "Summarizing…" with a moving bar until the Model reports progress. Remote Models report only when done.
   - Not summarized yet: a Transcript with speech that no job took, as one older than a remote Summary Model. "Not summarized yet" with "Summarize with <Provider>", which queues that Note alone.
   - No Summary Model: "No Summary Model picked. Choose one in Settings." with Open Settings, which opens Settings on Summary.
-  - Failed: the error as a sentence, such as "Anthropic didn't accept the API key. Check it in Settings.", with Try again; the Summary the Note already had stays below it. The error is logged, and never holds a key.
+  - Failed: the error as a sentence, such as "Anthropic didn't accept the API key. Check it in Settings.", or "Couldn't save the Summary." when the Model answered but the Summary could not be stored, with Try again, which asks the Model again; the Summary the Note already had stays below it. The error is logged, and never holds a key.
   - Done: the Summary rendered as Markdown with rune-kit's `Markdown` (its `markdown` feature), selectable, its links opened in the browser, then "Summarized by <Provider> · <Model>" in small muted text.
