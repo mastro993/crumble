@@ -17,3 +17,6 @@ pub fn authorize(done: impl FnOnce(bool) + Send + 'static) {
 
 /// Posts nothing.
 pub fn post(_suggestion: &Suggestion) {}
+
+/// Opens nothing, as there is no System Settings.
+pub fn open_system_settings() {}

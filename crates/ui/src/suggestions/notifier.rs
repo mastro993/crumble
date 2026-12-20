@@ -1,6 +1,7 @@
-//! What reaches macOS's notification center: the permission, posting, and what each answers.
-//! Fixtures and tests use [`Notifier::Silent`], which posts nothing, so a headless run never
-//! shows a notification or asks for permission (ADR 0012).
+//! What reaches macOS's notification center: the permission, posting, and what each answers,
+//! and System Settings › Notifications. Fixtures and tests use [`Notifier::Silent`], which posts
+//! and opens nothing, so a headless run never shows a notification or asks for permission
+//! (ADR 0012).
 
 use crate::crumble::Crumble;
 use crumble_notify::{Status, Suggestion};
@@ -11,7 +12,7 @@ use rune::AppHandle;
 pub(crate) enum Notifier {
     /// `UNUserNotificationCenter`: the live app.
     Mac,
-    /// Posts nothing and reports the permission `Status` it is given.
+    /// Posts and opens nothing, and reports the permission `Status` it is given.
     Silent(Status),
 }
 
@@ -37,6 +38,13 @@ impl Notifier {
     fn post(self, suggestion: &Suggestion) {
         if self == Notifier::Mac {
             crumble_notify::post(suggestion);
+        }
+    }
+
+    /// Opens System Settings › Notifications; a silent notifier opens nothing.
+    pub(crate) fn open_system_settings(self) {
+        if self == Notifier::Mac {
+            crumble_notify::open_system_settings();
         }
     }
 }

@@ -15,12 +15,6 @@ use std::time::Duration;
 const WIDTH: f32 = 240.0;
 /// How long the pointer rests on, or leaves, the button or the popover before it follows.
 const HOVER_DELAY: Duration = Duration::from_millis(150);
-/// Where System Settings lets a refused app ask again.
-const PRIVACY_URL: &str =
-    "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Calendars";
-/// Where System Settings adds an Account.
-const INTERNET_ACCOUNTS_URL: &str =
-    "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension";
 
 /// The button, shown unless EventKit is missing: it opens the popover on a click, and holds it
 /// open while the pointer rests on it.
@@ -93,17 +87,13 @@ fn body(s: &Crumble, k: &Kit, ui: &Surfaces) -> El {
             k,
             "popover-allow",
             "Allow calendar access",
-            |_: &mut Crumble, tx: &mut rune::Tx| {
-                let _ = tx.open_url(PRIVACY_URL);
-            },
+            |s: &mut Crumble, _: &mut rune::Tx| s.calendars.open_calendar_privacy(),
         )],
         CalendarsSection::AddAccounts => vec![action(
             k,
             "popover-add-accounts",
             "Add accounts in System Settings › Internet Accounts",
-            |_: &mut Crumble, tx: &mut rune::Tx| {
-                let _ = tx.open_url(INTERNET_ACCOUNTS_URL);
-            },
+            |s: &mut Crumble, _: &mut rune::Tx| s.calendars.open_internet_accounts(),
         )],
         CalendarsSection::AllDisabled => vec![action(
             k,

@@ -6,6 +6,7 @@ use crate::crumble::Crumble;
 use crate::icons;
 use crumble_notes::Note;
 use crumble_theme::{Surfaces, kit};
+use rune::privacy::SystemSettingsPane;
 use rune::{Cx, El, Tx, el, icon, row, text};
 use rune_kit::{Button, ButtonVariant, ControlSize, IconButton, IconButtonVariant, Slider};
 use std::time::Duration;
@@ -14,12 +15,6 @@ use std::time::Duration;
 const SILENCE_LINE_AFTER: Duration = Duration::from_secs(10);
 /// The scrubber's width.
 const SCRUBBER_WIDTH: f32 = 140.0;
-/// System Settings › Privacy & Security › Screen & System Audio Recording.
-const SYSTEM_AUDIO_SETTINGS: &str =
-    "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
-/// System Settings › Privacy & Security › Microphone.
-const MICROPHONE_SETTINGS: &str =
-    "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone";
 
 pub(crate) const RECORD_KEY: &str = "recording-record";
 pub(crate) const EMPTY_RECORD_KEY: &str = "note-empty-record";
@@ -162,7 +157,7 @@ pub(crate) fn silence_lines(s: &Crumble, cx: &Cx<Crumble>, ui: &Surfaces, note: 
             SYSTEM_BUTTON_KEY,
             "No sound from the Mac yet. If a call is playing, allow Crumble in System Settings › \
              Privacy & Security › Screen & System Audio Recording.",
-            SYSTEM_AUDIO_SETTINGS,
+            SystemSettingsPane::ScreenRecording,
         ));
     }
     if active.mic_silent {
@@ -172,7 +167,7 @@ pub(crate) fn silence_lines(s: &Crumble, cx: &Cx<Crumble>, ui: &Surfaces, note: 
             MIC_BUTTON_KEY,
             "No sound from the microphone yet. Allow Crumble in System Settings › Privacy & \
              Security › Microphone.",
-            MICROPHONE_SETTINGS,
+            SystemSettingsPane::Microphone,
         ));
     }
     lines
@@ -183,7 +178,7 @@ fn silence_line(
     key: &'static str,
     button_key: &'static str,
     words: &'static str,
-    pane: &'static str,
+    pane: SystemSettingsPane,
 ) -> El {
     let k = kit(ui.dark);
     row()
@@ -203,8 +198,8 @@ fn silence_line(
             Button::new("Open System Settings")
                 .variant(ButtonVariant::Ghost)
                 .control_size(ControlSize::Small)
-                .on_press(move |_: &mut Crumble, tx: &mut Tx| {
-                    if let Err(error) = tx.open_url(pane) {
+                .on_press(move |_: &mut Crumble| {
+                    if let Err(error) = rune::privacy::open_system_settings(pane) {
                         eprintln!("Could not open System Settings: {error}");
                     }
                 })

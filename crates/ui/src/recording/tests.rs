@@ -483,7 +483,10 @@ fn a_track_silent_for_ten_seconds_brings_up_its_line_and_it_goes_when_sound_come
     runtime.click(MIC_BUTTON_KEY);
     assert_eq!(
         rune::privacy::take_open_settings_requests(),
-        [SystemSettingsPane::ScreenRecording, SystemSettingsPane::Microphone],
+        [
+            SystemSettingsPane::ScreenRecording,
+            SystemSettingsPane::Microphone
+        ],
         "each button opens its own pane"
     );
     if let Some(active) = &mut runtime.state.recording.active {
