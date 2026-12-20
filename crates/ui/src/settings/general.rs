@@ -32,7 +32,7 @@ pub(super) fn view(s: &Crumble, k: &Kit, ui: &Surfaces, layer: &mut Vec<El>) -> 
         })
         .on_choose(|s: &mut Crumble, id: &str, _| {
             if let Some((day, ..)) = DAYS.iter().find(|(_, d, _)| *d == id) {
-                s.store.set_first_day_of_week(*day);
+                s.set_first_day_of_week(*day);
             }
         })
         .build(k, layer);
