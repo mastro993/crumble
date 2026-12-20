@@ -174,15 +174,17 @@ pub fn post(suggestion: &Suggestion) {
 /// Opens System Settings › Notifications, where the user turns Crumble's notifications back on.
 /// A failure is logged.
 pub fn open_system_settings() {
-    // `open` only hands the link to macOS, so waiting for it is short and leaves no zombie.
-    match std::process::Command::new("/usr/bin/open")
-        .arg(NOTIFICATION_SETTINGS)
-        .status()
-    {
-        Ok(status) if status.success() => {}
-        Ok(status) => eprintln!("Could not open System Settings: open ended with {status}"),
-        Err(error) => eprintln!("Could not open System Settings: {error}"),
-    }
+    // `open` takes tens of milliseconds, too long for the UI thread; waiting reaps it.
+    std::thread::spawn(|| {
+        match std::process::Command::new("/usr/bin/open")
+            .arg(NOTIFICATION_SETTINGS)
+            .status()
+        {
+            Ok(status) if status.success() => {}
+            Ok(status) => eprintln!("Could not open System Settings: open ended with {status}"),
+            Err(error) => eprintln!("Could not open System Settings: {error}"),
+        }
+    });
 }
 
 /// `done` as an `Fn` that runs it the first time only, as completion blocks are `Fn`.

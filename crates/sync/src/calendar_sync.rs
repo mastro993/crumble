@@ -127,19 +127,21 @@ impl CalendarSync {
         self.open_system_settings(INTERNET_ACCOUNTS);
     }
 
-    fn open_system_settings(&self, link: &str) {
+    fn open_system_settings(&self, link: &'static str) {
         if self.waker.is_none() {
             return;
         }
-        // `open` only hands the link to macOS, so waiting for it is short and leaves no zombie.
-        match std::process::Command::new("/usr/bin/open")
-            .arg(link)
-            .status()
-        {
-            Ok(status) if status.success() => {}
-            Ok(status) => eprintln!("Could not open System Settings: open ended with {status}"),
-            Err(error) => eprintln!("Could not open System Settings: {error}"),
-        }
+        // `open` takes tens of milliseconds, too long for the UI thread; waiting reaps it.
+        std::thread::spawn(move || {
+            match std::process::Command::new("/usr/bin/open")
+                .arg(link)
+                .status()
+            {
+                Ok(status) if status.success() => {}
+                Ok(status) => eprintln!("Could not open System Settings: open ended with {status}"),
+                Err(error) => eprintln!("Could not open System Settings: {error}"),
+            }
+        });
     }
 
     /// Follows an EventKit change and takes a landed read. Both flags are false at rest.
